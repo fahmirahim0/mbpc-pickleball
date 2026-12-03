@@ -37,7 +37,7 @@ h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:26px;margin:22px 0 10px
 .ct b{font-family:"Barlow Condensed";font-size:22px}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--court2);color:var(--ink);white-space:nowrap}
 .chip.live{background:var(--ball);color:#1a1a1a;margin:0;padding:2px 8px;border-radius:99px}
-.chip.done{background:var(--ok);color:#fff}
+.chip.done{background:var(--ok);color:#fff}.chip.nr{background:light-dark(#fde7c8,#5a3a10);color:light-dark(#7a4300,#ffd9a0)}
 .slot{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .slot:first-child{border-top:0}
 .slot .t{font-family:"Barlow Condensed";font-size:24px;font-weight:700;line-height:1}
@@ -128,8 +128,9 @@ const DEMO=["ijat","Khairi","Juan","hafiz","Mozek","nazmin","Amir","black","Zam"
 const CN={1:'VIP2',2:'Court 8',3:'Court 6'};const cn=c=>CN[c]||('Court '+c);
 const LABELS=['A1','A2','A3','A4','B1','B2','B3','B4','C1','C2','C3','C4'];
 const TIMES=['9:10','9:23','9:36','9:49','10:02','10:15'];
-const FIX={1:[['A1','A2'],['A3','A4'],['B1','B2']],2:[['C1','C2'],['C3','C4'],['B3','B4']],3:[['A1','A3'],['A2','A4'],['B1','B3']],4:[['C1','C3'],['C2','C4'],['B2','B4']],5:[['A1','A4'],['A2','A3'],['B1','B4']],6:[['C1','C4'],['C2','C3'],['B2','B3']]};
-const UMP={1:['C1','C2','B3'],2:['A1','A2','B1'],3:['C3','C4','B2'],4:['A3','A4','B1'],5:['C4','C3','B3'],6:['A1','A2','B4']};
+const FIX={1:[['C2','C3'],['B3','B4'],['A1','A4']],2:[['C1','C4'],['B1','B2'],['A2','A3']],3:[['B2','B4'],['A2','A4'],['C1','C2']],4:[['B1','B3'],['A1','A3'],['C3','C4']],5:[['A1','A2'],['C2','C4'],['B1','B4']],6:[['A3','A4'],['C1','C3'],['B2','B3']]};
+const UMP={1:['A2','A3','B1'],2:['A1','B3','C3'],3:['C4','A1','A3'],4:['A4','B2','C1'],5:['A4','B2','B3'],6:['B4','C2','A2']};
+const noRest=m=>{if(!m.g||m.slot===1)return [];const prev=FIX[m.slot-1].flat();return [m.a,m.b].filter(p=>prev.includes(p))};
 const MATCH=[];let k=1;
 for(let s=1;s<=6;s++)for(let c=0;c<3;c++){const[a,b]=FIX[s][c];MATCH.push({id:'M'+String(k++).padStart(2,'0'),slot:s,time:TIMES[s-1],court:c+1,a,b,g:a[0],stage:'Kumpulan '+a[0],ump:UMP[s][c],cap:true});}
 [['M19','SF1','Separuh Akhir 1',1,'10:38'],['M20','SF2','Separuh Akhir 2',2,'10:38'],['M21','F','Akhir',1,'10:55'],['M22','T3','Tempat Ketiga',2,'10:55'],['M23','PL','Plate',3,'10:55']].forEach(([id,ko,stage,court,time])=>MATCH.push({id,ko,stage,court,time,slot:ko.startsWith('SF')?'SF':'F',cap:false,ump:'AJK'}));
@@ -203,8 +204,8 @@ function nav(){const v=view(),items=[['jadual','Jadual','Langsung'],['skor','Sko
   $('#nav').innerHTML=items.map(([h,a,b])=>`<a href="#${h}" class="${v===h||(h==='skor'&&v.startsWith('m-'))?'on':''}"><b>${a}</b>${b}</a>`).join('')}
 function mLine(m){const d=ms[m.id];const[a,b]=m.g?[m.a,m.b]:(labs(m.id)[0]?labs(m.id):koPlaceholder(m.id));
   const st=d&&d.status==='done'?'<span class="chip done">Tamat</span>':d&&d.status==='live'?'<span class="chip live">Langsung</span>':'';
-  const sc=d?`${d.s1} : ${d.s2}`:'';const n1=pn(a),n2=pn(b);
-  return `<a class="mt" href="#m-${m.id}"><span style="min-width:0"><b>${esc(a)}</b> lwn <b>${esc(b)}</b> ${st}<div class="nm">${esc(cn(m.court)+' · '+(n1&&n2?n1+' · '+n2:m.id))}</div></span><span class="sc">${esc(sc)}</span></a>`}
+  const sc=d?`${d.s1} : ${d.s2}`:'';const n1=pn(a),n2=pn(b);const nr=noRest(m);const nrc=nr.length&&!(d&&d.status==='done')?` <span class="chip nr">${esc(nr.join(', '))} tiada rehat</span>`:'';
+  return `<a class="mt" href="#m-${m.id}"><span style="min-width:0"><b>${esc(a)}</b> lwn <b>${esc(b)}</b> ${st}${nrc}<div class="nm">${esc(cn(m.court)+' · '+(n1&&n2?n1+' · '+n2:m.id))}</div></span><span class="sc">${esc(sc)}</span></a>`}
 function vJadual(){
   const s=clock.slot,isG=typeof s==='number';const cur=s?MATCH.filter(m=>m.slot===s):[];
   let live=`<div class="live"><div class="row" style="justify-content:space-between"><h3>${s?(isG?'Slot '+s+' · '+TIMES[s-1]:(s==='SF'?'Separuh akhir':'Akhir, tempat ketiga, plate')):'Belum bermula'}</h3><span class="chip live">${clock.startedAt?'Jam berjalan':'Menunggu'}</span></div>
@@ -231,6 +232,7 @@ function vMatch(id){
   if(!ready)warn='<div class="banner">Pasangan untuk perlawanan ini belum ditentukan. Tunggu keputusan perlawanan sebelumnya.</div>';
   else if(noW)warn='<div class="banner red">Anda boleh lihat sahaja. Untuk masukkan skor, masukkan PIN pengadil.</div><button class="btn p" id="pinRef">Masukkan PIN pengadil</button>';
   else if(!umpName&&!fin)warn='<div class="banner">Pilih nama anda sebagai pengadil dahulu.</div>';
+  if(noRest(m).length&&!fin)warn+=`<div class="banner">${esc(noRest(m).join(' dan '))} baru selesai game di slot sebelum ini. Benarkan rehat sebentar sebelum mula.</div>`;
   if(d.decider&&!fin)warn+='<div class="banner">Masa tamat dengan skor seri. Main 1 mata penentu: rally seterusnya menentukan pemenang.</div>';
   const dis=fin||!ready||noW||!umpName;
   const log=(d.log||[]).slice().reverse().map(e=>`<div>${esc(hm(e.t))} · <b>${esc(e.by)}</b> · ${esc(e.a)} <span style="float:right">${esc(e.s[0]+' : '+e.s[1])}</span></div>`).join('')||'<div>Belum ada rekod</div>';
@@ -286,7 +288,7 @@ function vPeraturan(){
   sec('Peraturan game',`<ul><li><b>Rally scoring:</b> setiap rally memberi 1 mata kepada pasangan yang memenangi rally, tidak kira siapa servis. Giliran servis ikut amalan biasa club.</li><li><b>Tiada deuce:</b> pasangan pertama sampai 21 menang. Skor 21:20 sah.</li><li><b>Tukar court:</b> sebaik sahaja mana mana pasangan mencapai 11 mata. Maksimum 30 saat.</li><li><b>Memanaskan badan:</b> 1 minit sahaja di court.</li><li><b>Had masa peringkat kumpulan: 12 minit.</b> Bila masa tamat, rally semasa dihabiskan dan pasangan yang mendahului menang. Jika seri, main 1 mata penentu.</li><li><b>Separuh akhir dan akhir:</b> tiada had masa, main hingga 21.</li><li><b>Time out:</b> tiada di peringkat kumpulan. Separuh akhir dan akhir: 1 time out 60 saat setiap pasangan.</li><li><b>Bola:</b> semua court guna bola yang sama, ditetapkan oleh AJK.</li><li><b>Keputusan pengadil muktamad</b> semasa game. Bantahan dibawa kepada Pengarah Kejohanan selepas game.</li></ul>`)+
   sec('Penentuan kedudukan kumpulan',`<ol><li>Jumlah kemenangan.</li><li>Jika 2 pasangan seri: keputusan pertemuan sesama mereka (head to head).</li><li>Jika 3 pasangan atau lebih seri: beza mata (mata dijaringkan tolak mata dibolosi).</li><li>Jumlah mata dijaringkan.</li><li>Lambungan syiling.</li></ol><p class="mute">Naib johan terbaik dipilih ikut jumlah menang, kemudian beza mata, kemudian mata dijaringkan. App mengira semua ini secara automatik.</p>`)+
   sec('Susunan separuh akhir',`<ul><li>3 johan kumpulan disusun sebagai Pilihan 1, 2 dan 3. Naib johan terbaik ialah Pilihan 4.</li><li>SF1: Pilihan 1 lwn Pilihan 4. SF2: Pilihan 2 lwn Pilihan 3.</li><li>Jika Pilihan 4 dari kumpulan yang sama dengan Pilihan 1, susunan ditukar: Pilihan 1 lwn Pilihan 3, Pilihan 2 lwn Pilihan 4.</li></ul>`)+
-  sec('Disiplin masa',`<ul><li>Pasangan slot seterusnya mesti <b>tunggu di tepi court</b> sebelum game semasa tamat. Notis "Bersedia" dipaparkan di tab Jadual.</li><li>Tidak hadir dalam <b>3 minit</b> selepas slot bermula: kalah walkover dengan skor 21:0.</li><li>Jam slot di tab Jadual dikawal oleh AJK dan sama untuk ketiga tiga court (VIP2, Court 8, Court 6).</li></ul>`)+
+  sec('Disiplin masa',`<ul><li>Pasangan slot seterusnya mesti <b>tunggu di tepi court</b> sebelum game semasa tamat. Notis "Bersedia" dipaparkan di tab Jadual.</li><li>Tidak hadir dalam <b>3 minit</b> selepas slot bermula: kalah walkover dengan skor 21:0.</li><li><b>Setiap pasangan main sekali di setiap court</b> (VIP2, Court 8, Court 6). Akibatnya, 6 pasangan perlu main dua game berturut-turut sekali. Game itu ditanda "tiada rehat" dalam jadual.</li><li>Jam slot di tab Jadual dikawal oleh AJK dan sama untuk ketiga tiga court (VIP2, Court 8, Court 6).</li></ul>`)+
   sec('Untuk pengadil',`<ol><li>Pengadil ialah seorang pemain daripada pasangan yang dicadangkan dalam jadual. Separuh akhir dan akhir diadili oleh AJK.</li><li>Di tab <b>Skor</b>, tekan "Masukkan PIN pengadil" (sekali sahaja di setiap telefon).</li><li>Buka perlawanan yang anda adili dan pilih nama anda.</li><li>Tekan panel pasangan setiap kali mereka memenangi rally. Guna <b>Undo</b> jika tersalah tekan.</li><li>App memberi amaran tukar court pada 11 dan menamatkan game pada 21.</li><li>Guna <b>Tamat had masa</b> bila wisel 12 minit dibunyikan, atau <b>Walkover</b> jika pasangan tidak hadir.</li></ol><p class="mute">Setiap mata direkod dengan nama pengadil dan masa.</p>`)+
   sec('Jadual ringkas',`<table><tbody><tr><td>9:00</td><td>Taklimat</td></tr><tr><td>9:10</td><td>Slot 1 hingga 6 peringkat kumpulan (13 minit setiap slot)</td></tr><tr><td>10:28</td><td>Semakan kedudukan dan pengumuman 4 pasangan layak</td></tr><tr><td>10:38</td><td>Separuh akhir</td></tr><tr><td>10:55</td><td>Akhir, tempat ketiga, plate</td></tr><tr><td>11:10</td><td>Penyampaian hadiah</td></tr></tbody></table>`)+
   ""}
