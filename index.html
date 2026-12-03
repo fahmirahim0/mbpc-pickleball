@@ -124,6 +124,7 @@ window.dispatchEvent(new Event('fbinit'));
 const fbReady=new Promise((res,rej)=>{const go=()=>window.__fbInit.then(res,rej);if(window.__fbInit)go();else window.addEventListener("fbinit",go,{once:true});setTimeout(()=>rej("timeout"),11000)});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEMO=["ijat","Khairi","Juan","hafiz","Mozek","nazmin","Amir","black","Zam","Zul","rusydi","ammar","panjang","Epul","man","tom","Hadi","Jamal","Oe","Fadh","pami","Kimi","WanKa","Sopel"];let seeding=false;
 const LABELS=['A1','A2','A3','A4','B1','B2','B3','B4','C1','C2','C3','C4'];
 const TIMES=['9:10','9:23','9:36','9:49','10:02','10:15'];
 const FIX={1:[['A1','A2'],['A3','A4'],['B1','B2']],2:[['C1','C2'],['C3','C4'],['B3','B4']],3:[['A1','A3'],['A2','A4'],['B1','B3']],4:[['C1','C3'],['C2','C4'],['B2','B4']],5:[['A1','A4'],['A2','A3'],['B1','B4']],6:[['C1','C4'],['C2','C3'],['B2','B3']]};
@@ -259,6 +260,7 @@ function vKO(){
   return pod+`<h2>Carta kalah mati</h2><div class="br"><div style="display:grid;gap:12px">${bx('M19')}${bx('M20')}</div><div>${bx('M21')}</div><div class="bx"><div class="h">JOHAN</div><div class="r"><b>${esc(ch||'Belum ditentukan')}</b></div></div></div>
   <h2>Tempat ketiga dan plate</h2><div class="grid3">${bx('M22')}${bx('M23')}</div>${ch?'':'<p class="mute">Carta diisi automatik bila skor masuk.</p>'}`}
 function vAdmin(){
+  if(isOwner&&loaded&&!seeding&&!((cfg.players||[]).some(Boolean))){seeding=true;saveDoc('t/config',{...cfg,players:DEMO.slice(),stage:0,pairList:null,pairOf:null,pairs:null}).then(()=>{seeding=false})}
   if(!isOwner)return '<div class="card" style="margin-top:20px"><b>Tab admin</b><p class="mute">Untuk AJK yang mengurus kejohanan sahaja.</p><button class="btn p" id="pinAdmin">Masukkan PIN admin</button></div>';
   const pl=cfg.players||[],st=cfg.stage||0,anyScore=Object.values(ms).some(d=>d&&(d.log||[]).length);
   const reveal=st!==lastStage;lastStage=st;
@@ -272,7 +274,7 @@ function vAdmin(){
   <div class="mute" style="margin-top:8px">${st===0?'Belum dicabut.':st===1?'Pasangan sudah dicabut (Pool A dengan Pool B). Seterusnya cabut kumpulan.':'Cabutan lengkap dan dikunci.'} ${anyScore?'Skor sudah dimasukkan, jadi cabutan semula tidak dibenarkan.':''}</div>
   ${pairList?`<table style="margin-top:10px"><thead><tr><th>#</th><th>Pool A & Pool B</th><th>Label</th></tr></thead><tbody>${pairList}</tbody></table>`:''}</div>
   <h2>3. Akses pengadil</h2><div class="card mute">Kongsi link app dengan semua pemain. Sesiapa boleh melihat tanpa log masuk. Untuk masukkan skor, pengadil perlu masukkan PIN pengadil sekali di telefon masing masing. Kongsi PIN pengadil dengan pemain sahaja, dan simpan PIN admin untuk AJK.</div>
-  <h2>4. Alat admin</h2><div class="card"><div class="row"><button class="btn" id="copy2">Salin keputusan untuk WhatsApp</button><button class="btn d" id="resetS">Padam semua skor</button><button class="btn d" id="resetD" ${anyScore?'disabled':''}>Cabut semula</button></div></div>`}
+  <h2>4. Alat admin</h2><div class="card"><div class="row"><button class="btn" id="copy2">Salin keputusan untuk WhatsApp</button><button class="btn d" id="resetS">Padam semua skor</button><button class="btn d" id="resetD" ${anyScore?'disabled':''}>Cabut semula</button></div><div class="row" style="margin-top:10px"><button class="btn" id="demoReset">Reset demo</button><span class="mute">Padam semua skor dan cabutan, dan isi semula 24 nama demo.</span></div></div>`}
 
 function vPeraturan(){
   const sec=(t,b)=>`<h2>${t}</h2><div class="card rules">${b}</div>`;
@@ -364,6 +366,7 @@ document.addEventListener('click',async e=>{
       await saveDoc('t/config',{...cfg,pairOf:lab,pairs,stage:2});break}
     case 'resetS':{const r=await ask('<h3>Padam semua skor?</h3><p>Taip PADAM untuk sahkan.</p><input>',[['Batal'],['Padam','d']]);if(r.i!==1||r.v!=='PADAM')return;
       for(const m of MATCH){try{await db.doc('m/'+m.id).delete()}catch(e){}}toast('Semua skor dipadam');break}
+    case 'demoReset':{const r=await ask('<h3>Reset demo?</h3><p>Semua skor dan cabutan dipadam. Senarai nama diisi semula dengan 24 nama demo.</p>',[['Batal'],['Reset','d']]);if(r.i!==1)return;for(const m of MATCH){try{await db.doc('m/'+m.id).delete()}catch(e){}}await saveDoc('t/clock',{slot:null,startedAt:null});draft=null;await saveDoc('t/config',{...cfg,players:DEMO.slice(),stage:0,pairList:null,pairOf:null,pairs:null});toast('Demo direset');break}
     case 'resetD':{const r=await ask('<h3>Cabut semula dari awal?</h3><p>Senarai pemain kekal. Pasangan dan kumpulan dibuang.</p>',[['Batal'],['Ya','d']]);if(r.i!==1)return;await saveDoc('t/config',{...cfg,pairList:null,pairOf:null,pairs:null,stage:0});break}
   }});
 document.addEventListener('change',e=>{if(e.target.id==='ump'){umpName=e.target.value;try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}render()}});
