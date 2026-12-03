@@ -188,7 +188,7 @@ async function saveMatch(id,data){
   while(d){try{await db.doc('m/'+id).set(d)}catch(e){if(e&&e.code==='invalid_argument'){readOnly=true;toast('Tiada akses. Masukkan PIN pengadil dahulu.')}else toast('Gagal simpan, cuba lagi')}
     d=q[id].next;q[id].next=null}
   delete q[id];setSync()}
-async function saveDoc(path,data){if(!db)return toast('Tiada sambungan');try{await db.doc(path).set(data)}catch(e){toast(e&&e.code==='invalid_argument'?'Hanya admin boleh buat perubahan ini':'Gagal simpan')}}
+async function saveDoc(path,data){if(!db)return toast('Tiada sambungan');try{await db.doc(path).set(data)}catch(e){console.error(e);toast(e&&e.code==='invalid_argument'?'Hanya admin boleh buat perubahan ini':'Gagal simpan ('+((e&&e.code)||'ralat')+')')}}
 function setSync(){const el=$('#sync');if(!el)return;el.textContent=!db?'Luar talian':Object.keys(q).length?'Menyimpan…':'Langsung'}
 
 /* ---------- dialog ---------- */
@@ -264,7 +264,7 @@ function vAdmin(){
   if(!isOwner)return '<div class="card" style="margin-top:20px"><b>Tab admin</b><p class="mute">Untuk AJK yang mengurus kejohanan sahaja.</p><button class="btn p" id="pinAdmin">Masukkan PIN admin</button></div>';
   const pl=cfg.players||[],st=cfg.stage||0,anyScore=Object.values(ms).some(d=>d&&(d.log||[]).length);
   const reveal=st!==lastStage;lastStage=st;
-  const pairList=(cfg.pairList||[]).map((p,i)=>`<tr class="${reveal?'reveal':''}" style="animation-delay:${i*.12}s"><td>${i+1}</td><td>${esc(p[0])} & ${esc(p[1])}</td><td>${esc(cfg.pairOf?cfg.pairOf[i]:'')}</td></tr>`).join('');
+  const pairList=(cfg.pairList||[]).map((p,i)=>`<tr class="${reveal?'reveal':''}" style="animation-delay:${i*.12}s"><td>${i+1}</td><td>${esc(p.a)} & ${esc(p.b)}</td><td>${esc(cfg.pairOf?cfg.pairOf[i]:'')}</td></tr>`).join('');
   const vals=draft||Array.from({length:24},(_,i)=>pl[i]||'');const fA=vals.slice(0,12).filter(v=>v.trim()).length,fB=vals.slice(12).filter(v=>v.trim()).length,filled=fA+fB;
   const box=i=>`<label class="pb ${showEmpty&&!vals[i].trim()?'empty':''}"><span>${i<12?'A':'B'}${(i%12)+1}</span><input id="p${i}" data-pi="${i}" value="${esc(vals[i])}" placeholder="Pool ${i<12?'A':'B'} pemain ${(i%12)+1}" autocomplete="off"></label>`;
   const pool=(t,from,f)=>`<div class="pool"><div class="row" style="justify-content:space-between"><h3>${t}</h3><span class="chip ${f===12?'done':''}" id="pc${from}">${f} / 12</span></div><div class="pgrid1">${Array.from({length:12},(_,k)=>box(from+k)).join('')}</div></div>`;
@@ -359,10 +359,10 @@ document.addEventListener('click',async e=>{
       const nc={...cfg,players:vals};if(cfg.stage>=1&&pl.join('|')!==(cfg.players||[]).filter(Boolean).join('|')){nc.pairList=null;nc.pairOf=null;nc.pairs=null;nc.stage=0}
       await saveDoc('t/config',nc);toast(pl.length<24?(24-pl.length)+' kotak masih kosong. Lengkapkan Pool A dan Pool B sebelum cabutan.':'24 nama disimpan');render();break}
     case 'drawP':{if(cfg.stage>=1){const r=await ask('<h3>Cabut pasangan semula?</h3><p>Cabutan pasangan dan kumpulan sedia ada akan dibuang.</p>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
-      const all=cfg.players||[];const A=shuffle(all.slice(0,12).filter(Boolean)),B=shuffle(all.slice(12,24).filter(Boolean));if(A.length!==12||B.length!==12){toast('Pool A dan Pool B mesti ada 12 nama setiap satu');return}const pairList=A.map((a,i)=>[a,B[i]]);
+      const all=cfg.players||[];const A=shuffle(all.slice(0,12).filter(Boolean)),B=shuffle(all.slice(12,24).filter(Boolean));if(A.length!==12||B.length!==12){toast('Pool A dan Pool B mesti ada 12 nama setiap satu');return}const pairList=A.map((a,i)=>({a,b:B[i]}));
       await saveDoc('t/config',{...cfg,pairList,pairOf:null,pairs:null,stage:1});break}
     case 'drawG':{if(cfg.stage>=2){const r=await ask('<h3>Cabut kumpulan semula?</h3>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
-      const lab=shuffle(LABELS);const pairs={};cfg.pairList.forEach((p,i)=>pairs[lab[i]]=p);
+      const lab=shuffle(LABELS);const pairs={};cfg.pairList.forEach((p,i)=>pairs[lab[i]]=[p.a,p.b]);
       await saveDoc('t/config',{...cfg,pairOf:lab,pairs,stage:2});break}
     case 'resetS':{const r=await ask('<h3>Padam semua skor?</h3><p>Taip PADAM untuk sahkan.</p><input>',[['Batal'],['Padam','d']]);if(r.i!==1||r.v!=='PADAM')return;
       for(const m of MATCH){try{await db.doc('m/'+m.id).delete()}catch(e){}}toast('Semua skor dipadam');break}
