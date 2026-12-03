@@ -91,7 +91,8 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 .reveal{animation:rv .5s both}@keyframes rv{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.reveal{animation:none}.tap{transition:none}}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}@media(max-width:520px){.pgrid{grid-template-columns:minmax(0,1fr)}}
-.pb{display:flex;align-items:center;gap:8px}.pb span{flex:none;width:28px;text-align:right;font-family:'Barlow Condensed';font-weight:700;font-size:18px;color:var(--mute)}.pb input{padding:9px 10px}.pb.empty input{border-color:var(--bad);background:light-dark(#fff1f3,#3a1622)}
+.pools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}@media(max-width:600px){.pools{grid-template-columns:minmax(0,1fr)}}.pgrid1{display:grid;gap:8px;margin-top:8px}
+.pb{display:flex;align-items:center;gap:8px}.pb span{flex:none;width:34px;text-align:right;font-family:'Barlow Condensed';font-weight:700;font-size:18px;color:var(--mute)}.pb input{padding:9px 10px}.pb.empty input{border-color:var(--bad);background:light-dark(#fff1f3,#3a1622)}
 .sync{position:absolute;right:16px;top:16px;font-size:12px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;z-index:1}
 </style>
 </head>
@@ -261,12 +262,14 @@ function vAdmin(){
   const pl=cfg.players||[],st=cfg.stage||0,anyScore=Object.values(ms).some(d=>d&&(d.log||[]).length);
   const reveal=st!==lastStage;lastStage=st;
   const pairList=(cfg.pairList||[]).map((p,i)=>`<tr class="${reveal?'reveal':''}" style="animation-delay:${i*.12}s"><td>${i+1}</td><td>${esc(p[0])} & ${esc(p[1])}</td><td>${esc(cfg.pairOf?cfg.pairOf[i]:'')}</td></tr>`).join('');
-  const vals=draft||Array.from({length:24},(_,i)=>pl[i]||'');const filled=vals.filter(v=>v.trim()).length;
-  const boxes=vals.map((v,i)=>`<label class="pb ${showEmpty&&!v.trim()?'empty':''}"><span>${i+1}</span><input id="p${i}" data-pi="${i}" value="${esc(v)}" placeholder="Nama pemain ${i+1}" autocomplete="off"></label>`).join('');
-  return `<h2>1. Senarai pemain</h2><div class="card"><div class="row" style="justify-content:space-between"><span class="mute">Isi semua 24 kotak. Satu nama setiap kotak.</span><span class="chip ${filled===24?'done':''}" id="plc">${filled} / 24 diisi</span></div><div class="pgrid">${boxes}</div><div class="row" style="margin-top:12px"><button class="btn p" id="savePl">Simpan senarai</button>${draft?'<span class="mute">Ada perubahan belum disimpan</span>':''}</div></div>
-  <h2>2. Cabutan undi</h2><div class="card"><div class="row"><button class="btn p" id="drawP" ${pl.filter(Boolean).length!==24?'disabled':''}>Cabut pasangan</button><button class="btn p" id="drawG" ${st<1?'disabled':''}>Cabut kumpulan</button></div>
-  <div class="mute" style="margin-top:8px">${st===0?'Belum dicabut.':st===1?'Pasangan sudah dicabut. Seterusnya cabut kumpulan.':'Cabutan lengkap dan dikunci.'} ${anyScore?'Skor sudah dimasukkan, jadi cabutan semula tidak dibenarkan.':''}</div>
-  ${pairList?`<table style="margin-top:10px"><thead><tr><th>#</th><th>Pasangan</th><th>Label</th></tr></thead><tbody>${pairList}</tbody></table>`:''}</div>
+  const vals=draft||Array.from({length:24},(_,i)=>pl[i]||'');const fA=vals.slice(0,12).filter(v=>v.trim()).length,fB=vals.slice(12).filter(v=>v.trim()).length,filled=fA+fB;
+  const box=i=>`<label class="pb ${showEmpty&&!vals[i].trim()?'empty':''}"><span>${i<12?'A':'B'}${(i%12)+1}</span><input id="p${i}" data-pi="${i}" value="${esc(vals[i])}" placeholder="Pool ${i<12?'A':'B'} pemain ${(i%12)+1}" autocomplete="off"></label>`;
+  const pool=(t,from,f)=>`<div class="pool"><div class="row" style="justify-content:space-between"><h3>${t}</h3><span class="chip ${f===12?'done':''}" id="pc${from}">${f} / 12</span></div><div class="pgrid1">${Array.from({length:12},(_,k)=>box(from+k)).join('')}</div></div>`;
+  const boxes=`<div class="pools">${pool('Pool A',0,fA)}${pool('Pool B',12,fB)}</div>`;
+  return `<h2>1. Senarai pemain</h2><div class="card"><div class="row" style="justify-content:space-between"><span class="mute">Isi 12 nama untuk Pool A dan 12 nama untuk Pool B. Setiap pasangan akan terdiri daripada seorang pemain Pool A dan seorang pemain Pool B.</span><span class="chip ${filled===24?'done':''}" id="plc">${filled} / 24 diisi</span></div>${boxes}<div class="row" style="margin-top:12px"><button class="btn p" id="savePl">Simpan senarai</button>${draft?'<span class="mute">Ada perubahan belum disimpan</span>':''}</div></div>
+  <h2>2. Cabutan undi</h2><div class="card"><div class="row"><button class="btn p" id="drawP" ${pl.slice(0,12).filter(Boolean).length!==12||pl.slice(12,24).filter(Boolean).length!==12?'disabled':''}>Cabut pasangan</button><button class="btn p" id="drawG" ${st<1?'disabled':''}>Cabut kumpulan</button></div>
+  <div class="mute" style="margin-top:8px">${st===0?'Belum dicabut.':st===1?'Pasangan sudah dicabut (Pool A dengan Pool B). Seterusnya cabut kumpulan.':'Cabutan lengkap dan dikunci.'} ${anyScore?'Skor sudah dimasukkan, jadi cabutan semula tidak dibenarkan.':''}</div>
+  ${pairList?`<table style="margin-top:10px"><thead><tr><th>#</th><th>Pool A & Pool B</th><th>Label</th></tr></thead><tbody>${pairList}</tbody></table>`:''}</div>
   <h2>3. Akses pengadil</h2><div class="card mute">Kongsi link app dengan semua pemain. Sesiapa boleh melihat tanpa log masuk. Untuk masukkan skor, pengadil perlu masukkan PIN pengadil sekali di telefon masing masing. Kongsi PIN pengadil dengan pemain sahaja, dan simpan PIN admin untuk AJK.</div>
   <h2>4. Alat admin</h2><div class="card"><div class="row"><button class="btn" id="copy2">Salin keputusan untuk WhatsApp</button><button class="btn d" id="resetS">Padam semua skor</button><button class="btn d" id="resetD" ${anyScore?'disabled':''}>Cabut semula</button></div></div>`}
 
@@ -337,9 +340,9 @@ document.addEventListener('click',async e=>{
       if(cfg.stage>=1&&pl.join('|')!==(cfg.players||[]).filter(Boolean).join('|')){const r=await ask('<h3>Tukar senarai pemain?</h3><p>Cabutan sedia ada akan dibuang dan perlu dibuat semula.</p>',[['Batal'],['Teruskan','d']]);if(r.i!==1)return}
       showEmpty=pl.length<24;draft=null;
       const nc={...cfg,players:vals};if(cfg.stage>=1&&pl.join('|')!==(cfg.players||[]).filter(Boolean).join('|')){nc.pairList=null;nc.pairOf=null;nc.pairs=null;nc.stage=0}
-      await saveDoc('t/config',nc);toast(pl.length<24?(24-pl.length)+' kotak masih kosong. Lengkapkan sebelum cabutan.':'24 nama disimpan');render();break}
+      await saveDoc('t/config',nc);toast(pl.length<24?(24-pl.length)+' kotak masih kosong. Lengkapkan Pool A dan Pool B sebelum cabutan.':'24 nama disimpan');render();break}
     case 'drawP':{if(cfg.stage>=1){const r=await ask('<h3>Cabut pasangan semula?</h3><p>Cabutan pasangan dan kumpulan sedia ada akan dibuang.</p>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
-      const sh=shuffle(players());const pairList=[];for(let i=0;i<24;i+=2)pairList.push([sh[i],sh[i+1]]);
+      const all=cfg.players||[];const A=shuffle(all.slice(0,12).filter(Boolean)),B=shuffle(all.slice(12,24).filter(Boolean));if(A.length!==12||B.length!==12){toast('Pool A dan Pool B mesti ada 12 nama setiap satu');return}const pairList=A.map((a,i)=>[a,B[i]]);
       await saveDoc('t/config',{...cfg,pairList,pairOf:null,pairs:null,stage:1});break}
     case 'drawG':{if(cfg.stage>=2){const r=await ask('<h3>Cabut kumpulan semula?</h3>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
       const lab=shuffle(LABELS);const pairs={};cfg.pairList.forEach((p,i)=>pairs[lab[i]]=p);
@@ -349,7 +352,7 @@ document.addEventListener('click',async e=>{
     case 'resetD':{const r=await ask('<h3>Cabut semula dari awal?</h3><p>Senarai pemain kekal. Pasangan dan kumpulan dibuang.</p>',[['Batal'],['Ya','d']]);if(r.i!==1)return;await saveDoc('t/config',{...cfg,pairList:null,pairOf:null,pairs:null,stage:0});break}
   }});
 document.addEventListener('change',e=>{if(e.target.id==='ump'){umpName=e.target.value;try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}render()}});
-document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.pi!==undefined){if(!draft)draft=Array.from({length:24},(_,i)=>($('#p'+i)||{}).value||'');draft[+e.target.dataset.pi]=e.target.value;const f=draft.filter(v=>v.trim()).length,c=$('#plc');if(c){c.textContent=f+' / 24 diisi';c.className='chip'+(f===24?' done':'')}e.target.closest('.pb').classList.remove('empty');return}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.pi!==undefined){if(!draft)draft=Array.from({length:24},(_,i)=>($('#p'+i)||{}).value||'');draft[+e.target.dataset.pi]=e.target.value;const f=draft.filter(v=>v.trim()).length,c=$('#plc');if(c){c.textContent=f+' / 24 diisi';c.className='chip'+(f===24?' done':'')}[0,12].forEach(o=>{const n=draft.slice(o,o+12).filter(v=>v.trim()).length,el=$('#pc'+o);if(el){el.textContent=n+' / 12';el.className='chip'+(n===12?' done':'')}});e.target.closest('.pb').classList.remove('empty');return}
   if(e.target.id==='umpIn'){umpName=e.target.value.trim();try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}}});
 document.addEventListener('focusout',e=>{if(e.target.id==='umpIn')render()});
 document.addEventListener('keydown',e=>{const i=e.target.dataset&&e.target.dataset.pi;if(i!==undefined&&e.key==='Enter'){e.preventDefault();const n=$('#p'+(+i+1));if(n)n.focus();else $('#savePl').focus()}});
