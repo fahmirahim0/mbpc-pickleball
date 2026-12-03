@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBPC Kejohanan Pickleball</title>
+<meta name="description" content="Jadual, skor langsung dan kedudukan kejohanan Melaka Brotherhood Pickleball Club">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brisk, courtside, legible at arm's length under floodlights.
+   IDEA: the court scoreboard and the umpire's clipboard, merged.
+   PICTURE: the live slot card with a big countdown and three court tiles; in scoring, two huge tap panels.
+   COLOUR and TYPE: court cobalt dominant, white lines, ball yellow accent; Barlow Condensed numerals, Inter text.
+   LAYOUT: phone first, bottom tab bar, one column; wider screens get a 3 court row. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6fa,#0b1a2e);--card:light-dark(#fff,#13284a);--ink:light-dark(#0d1b2e,#eef3fb);--mute:light-dark(#5b6880,#9fb0cc);
+--court:#1f5fa8;--court2:light-dark(#e3ecf8,#1b3a66);--ball:#ffd23f;--line:light-dark(#d5dceb,#264673);--bad:#d6334a;--ok:#1f8f5f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.2px}
+h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:26px;margin:22px 0 10px}h3{font-size:20px;margin:0}
+.top{background:var(--court);color:#fff;padding:16px max(4vw,16px) 14px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border:3px solid rgba(255,255,255,.18);border-radius:50%}
+.top small{opacity:.8;font-size:13px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.live{background:var(--court);color:#fff;border-radius:16px;padding:16px;margin-top:14px}
+.clock{font-family:"Barlow Condensed";font-weight:800;font-size:clamp(64px,18vw,120px);line-height:.95}
+.clock.warn{color:var(--ball)}.clock.over{color:#ff8a98}
+.ct{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px;color:#fff;text-decoration:none;display:block}
+.ct b{font-family:"Barlow Condensed";font-size:22px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--court2);color:var(--ink);white-space:nowrap}
+.chip.live{background:var(--ball);color:#1a1a1a;margin:0;padding:2px 8px;border-radius:99px}
+.chip.done{background:var(--ok);color:#fff}
+.slot{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.slot:first-child{border-top:0}
+.slot .t{font-family:"Barlow Condensed";font-size:24px;font-weight:700;line-height:1}
+.slot .t small{display:block;font-size:13px;color:var(--mute);font-family:Inter;font-weight:500}
+.mt{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--court2);margin-bottom:6px;color:var(--ink);text-decoration:none}
+.mt .sc{font-family:"Barlow Condensed";font-size:22px;font-weight:700;white-space:nowrap}
+.nm{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td:nth-child(2),th:nth-child(2){text-align:left}
+tr.q td{background:light-dark(#fff7d1,#2b3b1f)}
+.btn{font:600 16px Inter;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.p{background:var(--court);color:#fff;border-color:var(--court)}
+.btn.y{background:var(--ball);color:#1a1a1a;border-color:var(--ball)}
+.btn.d{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+select,textarea,input{font:16px Inter;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:10px 2px 12px;font-size:12px;font-weight:600;color:var(--mute);text-decoration:none}
+nav a b{display:block;white-space:nowrap;font-family:"Barlow Condensed";font-size:19px;line-height:1.1}
+nav a.on{color:var(--court);box-shadow:inset 0 3px 0 var(--court)}
+:root[data-theme=dark] nav a.on{color:var(--ball);box-shadow:inset 0 3px 0 var(--ball)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav a.on{color:var(--ball);box-shadow:inset 0 3px 0 var(--ball)}}
+.pan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.tap{border:0;border-radius:18px;padding:16px 10px 20px;cursor:pointer;color:#fff;background:var(--court);text-align:center;font:inherit;min-height:250px;touch-action:manipulation;transition:transform .08s}
+.tap.b{background:#0e3a6b}
+.tap:active{transform:scale(.97)}
+.tap:disabled{opacity:.6;cursor:default}
+.tap .lb{font-family:"Barlow Condensed";font-size:26px;font-weight:700}
+.tap .who{font-size:13px;opacity:.85;min-height:38px}
+.tap .big{font-family:"Barlow Condensed";font-weight:800;font-size:clamp(96px,26vw,170px);line-height:1}
+.tap .plus{display:inline-block;margin-top:4px;background:var(--ball);color:#1a1a1a;font-weight:700;border-radius:99px;padding:4px 14px;font-size:15px}
+.banner{background:var(--ball);color:#1a1a1a;border-radius:12px;padding:12px 14px;font-weight:700;margin:10px 0}
+.banner.red{background:var(--bad);color:#fff}
+.log{font-size:13px;color:var(--mute);max-height:220px;overflow:auto}
+.log div{padding:4px 0;border-bottom:1px dashed var(--line)}
+dialog{border:0;border-radius:16px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(5,15,30,.6)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
+.br{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:12px;align-items:center}
+@media(max-width:700px){.br{grid-template-columns:minmax(0,1fr)}}
+.bx{border:2px solid var(--court);border-radius:12px;overflow:hidden;background:var(--card)}
+.bx .h{background:var(--court);color:#fff;padding:6px 10px;font-weight:700;font-size:13px}
+.bx .r{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+.bx .r.w{font-weight:700;background:light-dark(#fff7d1,#2b3b1f)}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;text-align:center;margin-top:10px}
+.pod>div{background:var(--court);color:#fff;border-radius:12px 12px 0 0;padding:10px 6px}
+.pod .g{background:var(--ball);color:#1a1a1a;min-height:150px}.pod .s{min-height:120px}.pod .z{min-height:95px;opacity:.85}
+.reveal{animation:rv .5s both}@keyframes rv{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.reveal{animation:none}.tap{transition:none}}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}@media(max-width:520px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.pb{display:flex;align-items:center;gap:8px}.pb span{flex:none;width:28px;text-align:right;font-family:'Barlow Condensed';font-weight:700;font-size:18px;color:var(--mute)}.pb input{padding:9px 10px}.pb.empty input{border-color:var(--bad);background:light-dark(#fff1f3,#3a1622)}
+.sync{position:absolute;right:16px;top:16px;font-size:12px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;z-index:1}
+</style>
+</head>
+<body>
+<header class="top"><span class="sync" id="sync">Menyambung…</span><small>Melaka Brotherhood Pickleball Club</small><h1>Kejohanan Pickleball</h1><small>12 pasangan · 3 court · game ke 21</small></header>
+<main class="wrap" id="app"><p class="mute" style="margin-top:20px">Memuatkan app…</p></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,signInAnonymously}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,collection,setDoc,deleteDoc,getDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBumzDRjmzS4cL94nZppQuAWqXlKYH7wwE",authDomain:"mbpc-pickleball.firebaseapp.com",projectId:"mbpc-pickleball",storageBucket:"mbpc-pickleball.firebasestorage.app",messagingSenderId:"313238664065",appId:"1:313238664065:web:13278eed7c334cff096e80"});
+const auth=getAuth(app),fs=getFirestore(app);
+const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
+const err=e=>({code:e&&e.code==='permission-denied'?'invalid_argument':(e&&e.code)||'unavailable'});
+const api={
+ doc:p=>{const r=doc(fs,p);return{set:d=>setDoc(r,d).catch(e=>{throw err(e)}),delete:()=>deleteDoc(r).catch(e=>{throw err(e)}),onSnapshot:(n,x)=>onSnapshot(r,s=>n(wrap(s)),e=>x&&x(err(e)))}},
+ collection:c=>({onSnapshot:(n,x)=>onSnapshot(collection(fs,c),s=>n({docs:s.docs.map(wrap)}),e=>x&&x(err(e)))}),
+ role:async()=>{const u=auth.currentUser;if(!u)return{admin:false,ref:false};const [a,r]=await Promise.all([getDoc(doc(fs,'admins/'+u.uid)).catch(()=>null),getDoc(doc(fs,'refs/'+u.uid)).catch(()=>null)]);return{admin:!!(a&&a.exists()),ref:!!(r&&r.exists())}},
+ claim:async(kind,pin)=>{const u=auth.currentUser;if(!u)return false;try{await setDoc(doc(fs,(kind==='admin'?'admins/':'refs/')+u.uid),{pin,at:Date.now()});return true}catch(e){return false}}
+};
+window.__fbInit=signInAnonymously(auth).then(()=>{window.__fb=api});
+window.dispatchEvent(new Event('fbinit'));
+</script>
+<script>
+{
+const fbReady=new Promise((res,rej)=>{const go=()=>window.__fbInit.then(res,rej);if(window.__fbInit)go();else window.addEventListener("fbinit",go,{once:true});setTimeout(()=>rej("timeout"),11000)});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABELS=['A1','A2','A3','A4','B1','B2','B3','B4','C1','C2','C3','C4'];
+const TIMES=['9:10','9:23','9:36','9:49','10:02','10:15'];
+const FIX={1:[['A1','A2'],['A3','A4'],['B1','B2']],2:[['C1','C2'],['C3','C4'],['B3','B4']],3:[['A1','A3'],['A2','A4'],['B1','B3']],4:[['C1','C3'],['C2','C4'],['B2','B4']],5:[['A1','A4'],['A2','A3'],['B1','B4']],6:[['C1','C4'],['C2','C3'],['B2','B3']]};
+const UMP={1:['C1','C2','B3'],2:['A1','A2','B1'],3:['C3','C4','B2'],4:['A3','A4','B1'],5:['C4','C3','B3'],6:['A1','A2','B4']};
+const MATCH=[];let k=1;
+for(let s=1;s<=6;s++)for(let c=0;c<3;c++){const[a,b]=FIX[s][c];MATCH.push({id:'M'+String(k++).padStart(2,'0'),slot:s,time:TIMES[s-1],court:c+1,a,b,g:a[0],stage:'Kumpulan '+a[0],ump:UMP[s][c],cap:true});}
+[['M19','SF1','Separuh Akhir 1',1,'10:38'],['M20','SF2','Separuh Akhir 2',2,'10:38'],['M21','F','Akhir',1,'10:55'],['M22','T3','Tempat Ketiga',2,'10:55'],['M23','PL','Plate',3,'10:55']].forEach(([id,ko,stage,court,time])=>MATCH.push({id,ko,stage,court,time,slot:ko.startsWith('SF')?'SF':'F',cap:false,ump:'AJK'}));
+const byId=Object.fromEntries(MATCH.map(m=>[m.id,m]));
+const GROUPM=MATCH.filter(m=>m.g);
+let db=null,user=null,isOwner=false,canWrite=null,readOnly=false;
+let cfg={},clock={},ms={},loaded=false,lastStage=0,openDlg=null,draft=null,showEmpty=false;
+const q={};
+let umpName='';try{umpName=localStorage.getItem('mbpc-ump')||''}catch(e){}
+
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function pn(l){const p=cfg.pairs&&cfg.pairs[l];return p?p.join(' & '):''}
+function players(){return (cfg.players||[]).filter(Boolean)}
+function rnd(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function hm(ts){const d=new Date(ts);return d.toLocaleTimeString('ms-MY',{hour:'numeric',minute:'2-digit'})}
+
+/* ---------- standings ---------- */
+function done(id){return ms[id]&&ms[id].status==='done'}
+function labs(id){const m=byId[id],d=ms[id];if(d&&d.p1&&d.p2)return[d.p1,d.p2];if(m.g)return[m.a,m.b];const k=koLabels();return k[id]||[null,null]}
+function winL(id){if(!done(id))return null;const[a,b]=labs(id);return ms[id].winner==='p1'?a:b}
+function loseL(id){if(!done(id))return null;const[a,b]=labs(id);return ms[id].winner==='p1'?b:a}
+function table(g){
+  const rows={};LABELS.filter(l=>l[0]===g).forEach(l=>rows[l]={l,P:0,W:0,L:0,F:0,A:0});
+  GROUPM.filter(m=>m.g===g&&done(m.id)).forEach(m=>{const d=ms[m.id],A=rows[m.a],B=rows[m.b];A.P++;B.P++;A.F+=d.s1;A.A+=d.s2;B.F+=d.s2;B.A+=d.s1;if(d.winner==='p1'){A.W++;B.L++}else{B.W++;A.L++}});
+  const pd=(a,b)=>(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.l.localeCompare(b.l);
+  const arr=Object.values(rows).sort((a,b)=>b.W-a.W),out=[];
+  for(let i=0;i<arr.length;){let j=i;while(j<arr.length&&arr[j].W===arr[i].W)j++;const cl=arr.slice(i,j);
+    if(cl.length===2){const m=GROUPM.find(x=>(x.a===cl[0].l&&x.b===cl[1].l)||(x.a===cl[1].l&&x.b===cl[0].l));const w=m&&winL(m.id);if(w===cl[1].l)cl.reverse();else if(!w)cl.sort(pd)}
+    else if(cl.length>2)cl.sort(pd);out.push(...cl);i=j}
+  return out}
+const cross=(a,b)=>b.W-a.W||(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.l.localeCompare(b.l);
+function groupsDone(){return GROUPM.every(m=>done(m.id))}
+function quali(){
+  const t={A:table('A'),B:table('B'),C:table('C')};
+  const win=[t.A[0],t.B[0],t.C[0]].sort(cross),run=[t.A[1],t.B[1],t.C[1]].sort(cross);
+  const P=[win[0],win[1],win[2],run[0]];
+  let sf1=[P[0].l,P[3].l],sf2=[P[1].l,P[2].l],swap=false;
+  if(P[3].l[0]===P[0].l[0]){sf1=[P[0].l,P[2].l];sf2=[P[1].l,P[3].l];swap=true}
+  return{t,win,run,P,sf1,sf2,plate:[run[1].l,run[2].l],swap}}
+function koLabels(){
+  const o={};if(!groupsDone())return o;const Q=quali();
+  o.M19=Q.sf1;o.M20=Q.sf2;o.M23=Q.plate;
+  const g=id=>{const d=ms[id];return d&&d.p1?[d.p1,d.p2]:o[id]};
+  const w=id=>{if(!done(id))return null;const l=g(id);return ms[id].winner==='p1'?l[0]:l[1]};
+  const lo=id=>{if(!done(id))return null;const l=g(id);return ms[id].winner==='p1'?l[1]:l[0]};
+  if(done('M19')&&done('M20')){o.M21=[w('M19'),w('M20')];o.M22=[lo('M19'),lo('M20')]}
+  return o}
+function koPlaceholder(id){return{M19:['Pilihan 1','Pilihan 4'],M20:['Pilihan 2','Pilihan 3'],M21:['Pemenang SF1','Pemenang SF2'],M22:['Kalah SF1','Kalah SF2'],M23:['Naib johan','Naib johan']}[id]}
+
+/* ---------- writes ---------- */
+async function saveMatch(id,data){
+  ms[id]=data;render();
+  if(!db){toast('Tiada sambungan ke pangkalan data');return}
+  if(q[id]){q[id].next=data;return}
+  q[id]={next:null};let d=data;
+  while(d){try{await db.doc('m/'+id).set(d)}catch(e){if(e&&e.code==='invalid_argument'){readOnly=true;toast('Tiada akses. Masukkan PIN pengadil dahulu.')}else toast('Gagal simpan, cuba lagi')}
+    d=q[id].next;q[id].next=null}
+  delete q[id];setSync()}
+async function saveDoc(path,data){if(!db)return toast('Tiada sambungan');try{await db.doc(path).set(data)}catch(e){toast(e&&e.code==='invalid_argument'?'Hanya admin boleh buat perubahan ini':'Gagal simpan')}}
+function setSync(){const el=$('#sync');if(!el)return;el.textContent=!db?'Luar talian':Object.keys(q).length?'Menyimpan…':'Langsung'}
+
+/* ---------- dialog ---------- */
+function ask(html,btns){return new Promise(res=>{const d=$('#dlg');d.innerHTML=html+'<div class="row" style="margin-top:16px;justify-content:flex-end">'+btns.map((b,i)=>`<button class="btn ${b[1]||''}" data-i="${i}">${esc(b[0])}</button>`).join('')+'</div>';
+  d.onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!==undefined){const inp=d.querySelector('input,select');const v=inp?inp.value:null;d.close();res({i:+i,v})}};
+  d.oncancel=()=>res({i:-1});d.showModal()})}
+
+/* ---------- views ---------- */
+function view(){const h=location.hash.slice(1);return h||'jadual'}
+function nav(){const v=view(),items=[['jadual','Jadual','Langsung'],['skor','Skor','Pengadil'],['kumpulan','Kumpulan','Kedudukan'],['kalah-mati','Carta','Kalah mati']];items.push(['admin','Admin','Setup']);
+  $('#nav').innerHTML=items.map(([h,a,b])=>`<a href="#${h}" class="${v===h||(h==='skor'&&v.startsWith('m-'))?'on':''}"><b>${a}</b>${b}</a>`).join('')}
+function mLine(m){const d=ms[m.id];const[a,b]=m.g?[m.a,m.b]:(labs(m.id)[0]?labs(m.id):koPlaceholder(m.id));
+  const st=d&&d.status==='done'?'<span class="chip done">Tamat</span>':d&&d.status==='live'?'<span class="chip live">Langsung</span>':'';
+  const sc=d?`${d.s1} : ${d.s2}`:'';const n1=pn(a),n2=pn(b);
+  return `<a class="mt" href="#m-${m.id}"><span style="min-width:0"><b>${esc(a)}</b> lwn <b>${esc(b)}</b> ${st}<div class="nm">${esc(n1&&n2?n1+' · '+n2:'Court '+m.court+' · '+m.id)}</div></span><span class="sc">${esc(sc)}</span></a>`}
+function vJadual(){
+  const s=clock.slot,isG=typeof s==='number';const cur=s?MATCH.filter(m=>m.slot===s):[];
+  let live=`<div class="live"><div class="row" style="justify-content:space-between"><h3>${s?(isG?'Slot '+s+' · '+TIMES[s-1]:(s==='SF'?'Separuh akhir':'Akhir, tempat ketiga, plate')):'Belum bermula'}</h3><span class="chip live">${clock.startedAt?'Jam berjalan':'Menunggu'}</span></div>
+  <div class="clock" id="clk">${isG?'12:00':'--:--'}</div><div style="opacity:.85;font-size:14px;margin-bottom:10px">${isG?'Had masa game kumpulan 12 minit':s?'Tiada had masa. Main hingga 21':'Admin akan mulakan jam bila slot bermula'}</div>
+  <div class="grid3">${cur.map(m=>{const d=ms[m.id];const[a,b]=m.g?[m.a,m.b]:(labs(m.id)[0]?labs(m.id):koPlaceholder(m.id));return `<a class="ct" href="#m-${m.id}"><div style="font-size:13px;opacity:.8">Court ${m.court} · ${m.stage}</div><b>${esc(a)} lwn ${esc(b)}</b><div class="num" style="font-size:30px;font-weight:800">${d?esc(d.s1+' : '+d.s2):'0 : 0'}</div><div style="font-size:12px;opacity:.8">Pengadil: ${esc(d&&d.ump?d.ump:'Pasangan '+m.ump)}</div></a>`}).join('')||'<div style="opacity:.8">Tiada perlawanan aktif</div>'}</div></div>`;
+  const next=isG&&s<6?MATCH.filter(m=>m.slot===s+1):[];
+  if(next.length)live+=`<div class="banner">Bersedia di tepi court (Slot ${s+1}): ${next.map(m=>esc(m.a+' lwn '+m.b+' di Court '+m.court)).join(', ')}</div>`;
+  let ctl='';if(isOwner||canWrite){ctl=`<details class="card"><summary><b>Kawal jam</b> <span class="mute">(AJK sahaja)</span></summary><div class="row" style="margin-top:10px"><select id="slotSel" style="max-width:220px">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${s===n?'selected':''}>Slot ${n} (${TIMES[n-1]})</option>`).join('')}<option value="SF" ${s==='SF'?'selected':''}>Separuh akhir</option><option value="F" ${s==='F'?'selected':''}>Akhir</option></select><button class="btn p" id="startClk">Mula jam</button><button class="btn" id="nextClk">Slot seterusnya</button><button class="btn d" id="stopClk">Henti</button></div></details>`}
+  const slots=[1,2,3,4,5,6,'SF','F'].map(n=>{const ml=MATCH.filter(m=>m.slot===n);const t=typeof n==='number'?TIMES[n-1]:ml[0].time;return `<div class="slot"><div class="t">${t}<small>${typeof n==='number'?'Slot '+n:n==='SF'?'SF':'Akhir'}</small></div><div>${ml.map(mLine).join('')}</div></div>`}).join('');
+  return live+ctl+`<h2>Jadual penuh</h2><div class="card">${slots}</div><p class="mute">Taklimat 9:00 malam. Penyampaian hadiah 11:10 malam.</p>`}
+function vSkor(){
+  const open=MATCH.filter(m=>ms[m.id]&&ms[m.id].status==='live'),cur=clock.slot?MATCH.filter(m=>m.slot===clock.slot&&!done(m.id)):[];
+  const rest=MATCH.filter(m=>!done(m.id)&&!open.includes(m)&&!cur.includes(m)),fin=MATCH.filter(m=>done(m.id));
+  const sec=(t,l)=>l.length?`<h2>${t}</h2><div class="card">${l.map(mLine).join('')}</div>`:'';
+  return `<div class="card" style="margin-top:16px"><b>Cara masukkan skor</b><div class="mute">Pilih perlawanan yang anda adili, pilih nama anda, kemudian tekan panel pasangan setiap kali mereka menang rally.</div>${canWrite?'<div class="chip done" style="margin-top:8px">PIN pengadil aktif di telefon ini</div>':'<button class="btn p" id="pinRef" style="margin-top:10px">Masukkan PIN pengadil</button>'}</div>`+sec('Sedang berlangsung',open)+sec('Slot semasa',cur)+sec('Akan datang',rest)+sec('Sudah tamat',fin)}
+function vMatch(id){
+  const m=byId[id];if(!m)return '<p>Perlawanan tidak dijumpai.</p>';
+  const d=ms[id]||{s1:0,s2:0,status:'',log:[]};const L=labs(id);const ready=!!L[0];
+  const[a,b]=ready?L:koPlaceholder(id);
+  const fin=d.status==='done',noW=!canWrite;
+  const pl=players();
+  const umpOpts=['',...pl,'AJK'].map(n=>`<option ${n===umpName?'selected':''} value="${esc(n)}">${n?esc(n):'Pilih nama anda'}</option>`).join('');
+  let warn='';
+  if(!ready)warn='<div class="banner">Pasangan untuk perlawanan ini belum ditentukan. Tunggu keputusan perlawanan sebelumnya.</div>';
+  else if(noW)warn='<div class="banner red">Anda boleh lihat sahaja. Untuk masukkan skor, masukkan PIN pengadil.</div><button class="btn p" id="pinRef">Masukkan PIN pengadil</button>';
+  else if(!umpName&&!fin)warn='<div class="banner">Pilih nama anda sebagai pengadil dahulu.</div>';
+  if(d.decider&&!fin)warn+='<div class="banner">Masa tamat dengan skor seri. Main 1 mata penentu: rally seterusnya menentukan pemenang.</div>';
+  const dis=fin||!ready||noW||!umpName;
+  const log=(d.log||[]).slice().reverse().map(e=>`<div>${esc(hm(e.t))} · <b>${esc(e.by)}</b> · ${esc(e.a)} <span style="float:right">${esc(e.s[0]+' : '+e.s[1])}</span></div>`).join('')||'<div>Belum ada rekod</div>';
+  return `<p style="margin:14px 0 0"><a href="#skor">← Semua perlawanan</a></p>
+  <div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">${m.id} · ${esc(m.stage)}</h2><span class="chip">Court ${m.court} · ${esc(m.time)} malam</span></div>
+  <div class="mute">Pengadil dicadangkan: ${m.g?'Pasangan '+m.ump:'AJK'} ${d.ump?'· Dikemas kini oleh <b>'+esc(d.ump)+'</b>':''}</div>
+  ${fin?'':`<label class="mute" for="ump" style="display:block;margin-top:10px">Saya pengadil perlawanan ini:</label>${pl.length?`<select id="ump">${umpOpts}</select>`:`<input id="umpIn" placeholder="Taip nama anda" value="${esc(umpName)}">`}`}
+  ${warn}
+  ${fin?`<div class="banner">Game tamat. Pemenang: ${esc(winL(id))} ${d.wo?'(walkover)':d.cap?'(had masa)':''}</div>`:''}
+  <div class="pan"><button class="tap" data-p="1" ${dis?'disabled':''}><div class="lb">${esc(a)}</div><div class="who">${esc(pn(a))}</div><div class="big">${d.s1}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button>
+  <button class="tap b" data-p="2" ${dis?'disabled':''}><div class="lb">${esc(b)}</div><div class="who">${esc(pn(b))}</div><div class="big">${d.s2}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button></div>
+  <div class="row">${fin?(isOwner?'<button class="btn d" id="reopen">Buka semula (admin)</button>':''):`<button class="btn" id="undo" ${dis||!(d.log||[]).length?'disabled':''}>Undo</button>${m.cap?`<button class="btn y" id="capb" ${dis||d.decider?'disabled':''}>Tamat had masa</button>`:''}<button class="btn d" id="wob" ${dis?'disabled':''}>Walkover</button>`}
+  ${d.switched?'<span class="chip">Sudah tukar court</span>':''}</div>
+  <h2>Rekod pengadil</h2><div class="card log">${log}</div>`}
+function vKumpulan(){
+  const gd=groupsDone();const Q=gd?quali():null;
+  return ['A','B','C'].map(g=>{const t=table(g);const pairs=LABELS.filter(l=>l[0]===g);
+    return `<h2>Kumpulan ${g}</h2><div class="card"><table><thead><tr><th>#</th><th>Pasangan</th><th>M</th><th>K</th><th>Mata</th><th>Beza</th></tr></thead><tbody>${t.map((r,i)=>`<tr class="${i===0||(Q&&Q.P[3].l===r.l)?'q':''}"><td>${i+1}</td><td><b>${esc(r.l)}</b><div class="nm">${esc(pn(r.l)||'Belum dicabut')}</div></td><td>${r.W}</td><td>${r.L}</td><td>${r.F}:${r.A}</td><td>${r.F-r.A>0?'+':''}${r.F-r.A}</td></tr>`).join('')}</tbody></table>
+    <div class="mute" style="margin-top:8px">${GROUPM.filter(m=>m.g===g&&done(m.id)).length} daripada 6 perlawanan tamat</div></div>`}).join('')+
+  `<div class="card"><b>Kelayakan separuh akhir</b><div class="mute">${gd?`Pilihan 1: ${esc(Q.P[0].l)}, Pilihan 2: ${esc(Q.P[1].l)}, Pilihan 3: ${esc(Q.P[2].l)}, Pilihan 4 (naib johan terbaik): ${esc(Q.P[3].l)}.${Q.swap?' Susunan ditukar kerana Pilihan 4 dan Pilihan 1 dari kumpulan yang sama.':''} Plate: ${esc(Q.plate.join(' lwn '))}.`:'Dikira automatik selepas semua 18 perlawanan kumpulan tamat. Johan kumpulan dan naib johan terbaik diserlahkan kuning.'}</div>
+  <div class="mute" style="margin-top:6px">Penentu: jumlah menang, kemudian head to head (2 seri), beza mata (3 seri), mata dijaringkan.</div></div>`}
+function bx(id){const m=byId[id],L=labs(id),ph=koPlaceholder(id),d=ms[id],w=done(id)?winL(id):null;
+  const r=(i)=>{const l=L[i];return `<div class="r ${w&&w===l?'w':''}"><span><b>${esc(l||ph[i])}</b><div class="nm">${esc(l?pn(l):'')}</div></span><span class="num" style="font-size:22px">${d?(i?d.s2:d.s1):''}</span></div>`};
+  return `<a href="#m-${id}" style="text-decoration:none;color:inherit"><div class="bx"><div class="h">${esc(m.stage)} · ${id}</div>${r(0)}${r(1)}</div></a>`}
+function vKO(){
+  const ch=winL('M21'),ru=loseL('M21'),th=winL('M22'),pl=winL('M23');
+  const pod=ch?`<div class="card"><h3>Pemenang</h3><div class="pod"><div class="s"><div class="num" style="font-size:28px">2</div><b>${esc(ru)}</b><div style="font-size:12px">${esc(pn(ru))}</div></div><div class="g"><div class="num" style="font-size:26px">JOHAN</div><b>${esc(ch)}</b><div style="font-size:12px">${esc(pn(ch))}</div></div><div class="z"><div class="num" style="font-size:28px">3</div><b>${esc(th||'')}</b><div style="font-size:12px">${esc(th?pn(th):'')}</div></div></div>${pl?`<p class="mute">Pemenang plate: <b>${esc(pl)}</b> ${esc(pn(pl))}</p>`:''}<button class="btn p" id="copy">Salin keputusan untuk WhatsApp</button></div>`:'';
+  return pod+`<h2>Carta kalah mati</h2><div class="br"><div style="display:grid;gap:12px">${bx('M19')}${bx('M20')}</div><div>${bx('M21')}</div><div class="bx"><div class="h">JOHAN</div><div class="r"><b>${esc(ch||'Belum ditentukan')}</b></div></div></div>
+  <h2>Tempat ketiga dan plate</h2><div class="grid3">${bx('M22')}${bx('M23')}</div>${ch?'':'<p class="mute">Carta diisi automatik bila skor masuk.</p>'}`}
+function vAdmin(){
+  if(!isOwner)return '<div class="card" style="margin-top:20px"><b>Tab admin</b><p class="mute">Untuk AJK yang mengurus kejohanan sahaja.</p><button class="btn p" id="pinAdmin">Masukkan PIN admin</button></div>';
+  const pl=cfg.players||[],st=cfg.stage||0,anyScore=Object.values(ms).some(d=>d&&(d.log||[]).length);
+  const reveal=st!==lastStage;lastStage=st;
+  const pairList=(cfg.pairList||[]).map((p,i)=>`<tr class="${reveal?'reveal':''}" style="animation-delay:${i*.12}s"><td>${i+1}</td><td>${esc(p[0])} & ${esc(p[1])}</td><td>${esc(cfg.pairOf?cfg.pairOf[i]:'')}</td></tr>`).join('');
+  const vals=draft||Array.from({length:24},(_,i)=>pl[i]||'');const filled=vals.filter(v=>v.trim()).length;
+  const boxes=vals.map((v,i)=>`<label class="pb ${showEmpty&&!v.trim()?'empty':''}"><span>${i+1}</span><input id="p${i}" data-pi="${i}" value="${esc(v)}" placeholder="Nama pemain ${i+1}" autocomplete="off"></label>`).join('');
+  return `<h2>1. Senarai pemain</h2><div class="card"><div class="row" style="justify-content:space-between"><span class="mute">Isi semua 24 kotak. Satu nama setiap kotak.</span><span class="chip ${filled===24?'done':''}" id="plc">${filled} / 24 diisi</span></div><div class="pgrid">${boxes}</div><div class="row" style="margin-top:12px"><button class="btn p" id="savePl">Simpan senarai</button>${draft?'<span class="mute">Ada perubahan belum disimpan</span>':''}</div></div>
+  <h2>2. Cabutan undi</h2><div class="card"><div class="row"><button class="btn p" id="drawP" ${pl.filter(Boolean).length!==24?'disabled':''}>Cabut pasangan</button><button class="btn p" id="drawG" ${st<1?'disabled':''}>Cabut kumpulan</button></div>
+  <div class="mute" style="margin-top:8px">${st===0?'Belum dicabut.':st===1?'Pasangan sudah dicabut. Seterusnya cabut kumpulan.':'Cabutan lengkap dan dikunci.'} ${anyScore?'Skor sudah dimasukkan, jadi cabutan semula tidak dibenarkan.':''}</div>
+  ${pairList?`<table style="margin-top:10px"><thead><tr><th>#</th><th>Pasangan</th><th>Label</th></tr></thead><tbody>${pairList}</tbody></table>`:''}</div>
+  <h2>3. Akses pengadil</h2><div class="card mute">Kongsi link app dengan semua pemain. Sesiapa boleh melihat tanpa log masuk. Untuk masukkan skor, pengadil perlu masukkan PIN pengadil sekali di telefon masing masing. Kongsi PIN pengadil dengan pemain sahaja, dan simpan PIN admin untuk AJK.</div>
+  <h2>4. Alat admin</h2><div class="card"><div class="row"><button class="btn" id="copy2">Salin keputusan untuk WhatsApp</button><button class="btn d" id="resetS">Padam semua skor</button><button class="btn d" id="resetD" ${anyScore?'disabled':''}>Cabut semula</button></div></div>`}
+
+/* ---------- render ---------- */
+function render(){
+  nav();setSync();const v=view(),app=$('#app');
+  if(!loaded){return}
+  const ae=document.activeElement&&document.activeElement.id;
+  if(v==='admin'&&ae&&/^p\d+$/.test(ae)){return}
+  if(v.startsWith('m-'))app.innerHTML=vMatch(v.slice(2));
+  else app.innerHTML=({jadual:vJadual,skor:vSkor,kumpulan:vKumpulan,'kalah-mati':vKO,admin:vAdmin}[v]||vJadual)();
+  if(ae==='plist'){}tick()}
+function tick(){const el=$('#clk');if(!el)return;if(!clock.startedAt||typeof clock.slot!=='number'){el.textContent=typeof clock.slot==='number'?'12:00':'--:--';el.className='clock';return}
+  const left=12*60-Math.floor((Date.now()-clock.startedAt)/1000);
+  if(left<=0){el.textContent='MASA TAMAT';el.className='clock over';return}
+  el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');el.className='clock'+(left<=60?' warn':'')}
+setInterval(tick,1000);
+
+/* ---------- actions ---------- */
+function addLog(d,a){const log=(d.log||[]).concat([{t:Date.now(),by:umpName||'AJK',a,s:[d.s1,d.s2]}]);return log.slice(-90)}
+async function point(id,p){
+  const m=byId[id],L=labs(id);const old=ms[id]||{s1:0,s2:0,log:[]};if(old.status==='done')return;
+  const d={...old,p1:L[0],p2:L[1],status:'live',ump:umpName};if(p===1)d.s1++;else d.s2++;
+  d.log=addLog(d,'+1 '+(p===1?L[0]:L[1]));
+  let end=false;
+  if(d.decider){end=true;d.cap=true;d.decider=false}
+  else if(d.s1>=21||d.s2>=21)end=true;
+  if(end){d.status='done';d.winner=d.s1>d.s2?'p1':'p2';d.log=addLog(d,'Game tamat')}
+  const hit11=!old.switched&&(d.s1===11||d.s2===11);
+  if(hit11){d.switched=true;d.log=addLog(d,'Tukar court')}
+  await Promise.resolve(saveMatch(id,d));
+  if(hit11&&!end)ask('<h3>Tukar court sekarang</h3><p>Satu pasangan sudah mencapai 11 mata. Kedua dua pasangan bertukar court, maksimum 30 saat.</p>',[['OK','p']]);
+  if(end)ask(`<h3>Game tamat</h3><p>Pemenang: <b>${esc(d.winner==='p1'?L[0]:L[1])}</b> dengan skor ${d.s1} : ${d.s2}. Skor sudah disimpan.</p>`,[['OK','p']])}
+function undo(id){const old=ms[id];if(!old||!(old.log||[]).length)return;const log=old.log.slice();
+  let last;do{last=log.pop()}while(log.length&&last&&!String(last.a).startsWith('+1'));
+  const prev=log.length?log[log.length-1].s:[0,0];
+  const d={...old,s1:prev[0],s2:prev[1],decider:false,log};d.switched=d.s1>=11||d.s2>=11?old.switched:false;
+  d.log=addLog(d,'Undo');saveMatch(id,d)}
+async function capEnd(id){const old=ms[id]||{s1:0,s2:0,log:[]};const L=labs(id);
+  const r=await ask(`<h3>Tamat ikut had masa?</h3><p>Skor semasa ${old.s1} : ${old.s2}. ${old.s1===old.s2?'Skor seri, jadi satu mata penentu akan dimainkan.':'Pasangan yang mendahului akan diisytiharkan menang.'}</p>`,[['Batal'],['Ya, tamat','y']]);if(r.i!==1)return;
+  const d={...old,p1:L[0],p2:L[1],ump:umpName,status:'live'};
+  if(old.s1===old.s2){d.decider=true;d.log=addLog(d,'Had masa: seri, mata penentu')}else{d.status='done';d.cap=true;d.winner=old.s1>old.s2?'p1':'p2';d.log=addLog(d,'Tamat had masa')}
+  saveMatch(id,d)}
+async function wo(id){const L=labs(id);const r=await ask(`<h3>Walkover</h3><p>Pasangan mana yang <b>hadir</b>? Mereka menang 21 : 0.</p><select><option value="1">${esc(L[0])} hadir</option><option value="2">${esc(L[1])} hadir</option></select>`,[['Batal'],['Sahkan','d']]);if(r.i!==1)return;
+  const old=ms[id]||{log:[]};const p1=r.v==='1';const d={...old,p1:L[0],p2:L[1],ump:umpName,s1:p1?21:0,s2:p1?0:21,status:'done',winner:p1?'p1':'p2',wo:true};d.log=addLog(d,'Walkover kepada '+(p1?L[0]:L[1]));saveMatch(id,d)}
+function summary(){const lines=['*Keputusan Kejohanan Melaka Brotherhood Pickleball Club*',''];
+  const ch=winL('M21');if(ch){lines.push('Johan: '+ch+' ('+pn(ch)+')','Naib johan: '+loseL('M21')+' ('+pn(loseL('M21'))+')');const th=winL('M22');if(th)lines.push('Tempat ketiga: '+th+' ('+pn(th)+')');const pl=winL('M23');if(pl)lines.push('Plate: '+pl+' ('+pn(pl)+')');lines.push('')}
+  ['A','B','C'].forEach(g=>{lines.push('Kumpulan '+g+':');table(g).forEach((r,i)=>lines.push(`${i+1}. ${r.l} ${pn(r.l)}  ${r.W}M ${r.L}K  beza ${r.F-r.A>0?'+':''}${r.F-r.A}`));lines.push('')});
+  return lines.join('\n')}
+async function copy(){try{await navigator.clipboard.writeText(summary());toast('Keputusan disalin. Tampal dalam WhatsApp.')}catch(e){ask('<h3>Salin manual</h3><textarea rows="10" readonly>'+esc(summary())+'</textarea>',[['Tutup']])}}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-p]');if(!t)return;const v=view();const id=v.startsWith('m-')?v.slice(2):null;
+  if(t.dataset.p&&id){if(!umpName){toast('Pilih nama anda dahulu');return}point(id,+t.dataset.p);return}
+  switch(t.id){
+    case 'pinRef':enterPin('ref');break;
+    case 'pinAdmin':enterPin('admin');break;
+    case 'undo':undo(id);break;
+    case 'capb':capEnd(id);break;
+    case 'wob':wo(id);break;
+    case 'reopen':{const d={...ms[id],status:'live',winner:null};d.log=addLog(d,'Dibuka semula oleh admin');saveMatch(id,d);break}
+    case 'copy':case 'copy2':copy();break;
+    case 'startClk':{const v2=$('#slotSel').value;const s=isNaN(+v2)?v2:+v2;saveDoc('t/clock',{slot:s,startedAt:Date.now()});break}
+    case 'nextClk':{const order=[1,2,3,4,5,6,'SF','F'];const i=order.indexOf(clock.slot);const s=order[Math.min(i+1,order.length-1)]||1;saveDoc('t/clock',{slot:s,startedAt:Date.now()});break}
+    case 'stopClk':saveDoc('t/clock',{slot:clock.slot||null,startedAt:null});break;
+    case 'savePl':{const vals=Array.from({length:24},(_,i)=>($('#p'+i).value||'').trim());const pl=vals.filter(Boolean);
+      if(new Set(pl.map(s=>s.toLowerCase())).size!==pl.length){toast('Ada nama berulang. Semak semula.');return}
+      if(cfg.stage>=1&&pl.join('|')!==(cfg.players||[]).filter(Boolean).join('|')){const r=await ask('<h3>Tukar senarai pemain?</h3><p>Cabutan sedia ada akan dibuang dan perlu dibuat semula.</p>',[['Batal'],['Teruskan','d']]);if(r.i!==1)return}
+      showEmpty=pl.length<24;draft=null;
+      const nc={...cfg,players:vals};if(cfg.stage>=1&&pl.join('|')!==(cfg.players||[]).filter(Boolean).join('|')){nc.pairList=null;nc.pairOf=null;nc.pairs=null;nc.stage=0}
+      await saveDoc('t/config',nc);toast(pl.length<24?(24-pl.length)+' kotak masih kosong. Lengkapkan sebelum cabutan.':'24 nama disimpan');render();break}
+    case 'drawP':{if(cfg.stage>=1){const r=await ask('<h3>Cabut pasangan semula?</h3><p>Cabutan pasangan dan kumpulan sedia ada akan dibuang.</p>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
+      const sh=shuffle(players());const pairList=[];for(let i=0;i<24;i+=2)pairList.push([sh[i],sh[i+1]]);
+      await saveDoc('t/config',{...cfg,pairList,pairOf:null,pairs:null,stage:1});break}
+    case 'drawG':{if(cfg.stage>=2){const r=await ask('<h3>Cabut kumpulan semula?</h3>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
+      const lab=shuffle(LABELS);const pairs={};cfg.pairList.forEach((p,i)=>pairs[lab[i]]=p);
+      await saveDoc('t/config',{...cfg,pairOf:lab,pairs,stage:2});break}
+    case 'resetS':{const r=await ask('<h3>Padam semua skor?</h3><p>Taip PADAM untuk sahkan.</p><input>',[['Batal'],['Padam','d']]);if(r.i!==1||r.v!=='PADAM')return;
+      for(const m of MATCH){try{await db.doc('m/'+m.id).delete()}catch(e){}}toast('Semua skor dipadam');break}
+    case 'resetD':{const r=await ask('<h3>Cabut semula dari awal?</h3><p>Senarai pemain kekal. Pasangan dan kumpulan dibuang.</p>',[['Batal'],['Ya','d']]);if(r.i!==1)return;await saveDoc('t/config',{...cfg,pairList:null,pairOf:null,pairs:null,stage:0});break}
+  }});
+document.addEventListener('change',e=>{if(e.target.id==='ump'){umpName=e.target.value;try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}render()}});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.pi!==undefined){if(!draft)draft=Array.from({length:24},(_,i)=>($('#p'+i)||{}).value||'');draft[+e.target.dataset.pi]=e.target.value;const f=draft.filter(v=>v.trim()).length,c=$('#plc');if(c){c.textContent=f+' / 24 diisi';c.className='chip'+(f===24?' done':'')}e.target.closest('.pb').classList.remove('empty');return}
+  if(e.target.id==='umpIn'){umpName=e.target.value.trim();try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}}});
+document.addEventListener('focusout',e=>{if(e.target.id==='umpIn')render()});
+document.addEventListener('keydown',e=>{const i=e.target.dataset&&e.target.dataset.pi;if(i!==undefined&&e.key==='Enter'){e.preventDefault();const n=$('#p'+(+i+1));if(n)n.focus();else $('#savePl').focus()}});
+document.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.pi!==undefined)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.pi!==undefined))render()},0)});
+window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* ---------- boot ---------- */
+(async()=>{
+  const timer=setTimeout(()=>{if(!loaded){loaded=true;render();$('#sync').textContent='Data belum dapat dicapai'}},12000);
+  try{await fbReady}catch(e){}
+  db=window.__fb||null;
+  if(!db){clearTimeout(timer);loaded=true;$('#app').innerHTML='<div class="card" style="margin-top:20px"><b>Tidak dapat menyambung</b><p class="mute">Semak sambungan internet dan muat semula halaman.</p></div>';nav();setSync();return}
+  await refreshRole();
+  let got=0;const ready=()=>{if(++got>=3&&!loaded){loaded=true;clearTimeout(timer);render()}};
+  db.doc('t/config').onSnapshot(s=>{cfg=s.exists?{...s.data()}:{};if(!loaded)ready();else render()},()=>{});
+  db.doc('t/clock').onSnapshot(s=>{clock=s.exists?{...s.data()}:{};if(!loaded)ready();else render()},()=>{});
+  db.collection('m').onSnapshot(s=>{const n={};s.docs.forEach(d=>{n[d.id]=q[d.id]?ms[d.id]:{...d.data()}});Object.keys(q).forEach(k=>{if(ms[k])n[k]=ms[k]});ms=n;
+    if(!loaded)ready();else if(!(view().startsWith('m-')&&document.querySelector('#dlg[open]')))render()},()=>{});
+})();
+async function refreshRole(){try{const r=await db.role();isOwner=r.admin;canWrite=r.admin||r.ref;readOnly=!canWrite}catch(e){}}
+async function enterPin(kind){const r=await ask(`<h3>${kind==='admin'?'PIN admin':'PIN pengadil'}</h3><p class="mute">${kind==='admin'?'Masukkan PIN admin untuk buka tab Admin.':'Masukkan PIN pengadil yang dikongsi oleh admin. Anda hanya perlu masukkan sekali di telefon ini.'}</p><input inputmode="numeric" autocomplete="off" placeholder="6 digit">`,[['Batal'],['Masuk','p']]);
+  if(r.i!==1||!r.v)return;const ok=await db.claim(kind,r.v.trim());if(ok){await refreshRole();toast(kind==='admin'?'Akses admin dibuka':'Anda kini boleh masukkan skor');render()}else toast('PIN salah')}
+}
+</script>
+</body>
+</html>
