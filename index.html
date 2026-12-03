@@ -191,7 +191,7 @@ function setSync(){const el=$('#sync');if(!el)return;el.textContent=!db?'Luar ta
 /* ---------- dialog ---------- */
 function ask(html,btns){return new Promise(res=>{const d=$('#dlg');d.innerHTML=html+'<div class="row" style="margin-top:16px;justify-content:flex-end">'+btns.map((b,i)=>`<button class="btn ${b[1]||''}" data-i="${i}">${esc(b[0])}</button>`).join('')+'</div>';
   d.onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!==undefined){const inp=d.querySelector('input,select');const v=inp?inp.value:null;d.close();res({i:+i,v})}};
-  d.oncancel=()=>res({i:-1});d.showModal()})}
+  d.oncancel=()=>res({i:-1});d.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();const b=d.querySelectorAll('button[data-i]');b[b.length-1].click()}};d.showModal();const f=d.querySelector('input');if(f)f.focus()})}
 
 /* ---------- views ---------- */
 function view(){const h=location.hash.slice(1);return h||'jadual'}
