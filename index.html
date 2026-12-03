@@ -58,8 +58,8 @@ tr.q td{background:light-dark(#fff7d1,#2b3b1f)}
 .btn:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 select,textarea,input{font:16px Inter;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
-nav a{flex:1;text-align:center;padding:10px 2px 12px;font-size:12px;font-weight:600;color:var(--mute);text-decoration:none}
-nav a b{display:block;white-space:nowrap;font-family:"Barlow Condensed";font-size:19px;line-height:1.1}
+nav a{flex:1;text-align:center;padding:10px 1px 12px;font-size:11px;font-weight:600;color:var(--mute);text-decoration:none}
+nav a b{display:block;white-space:nowrap;font-family:"Barlow Condensed";font-size:17px;line-height:1.1}
 nav a.on{color:var(--court);box-shadow:inset 0 3px 0 var(--court)}
 :root[data-theme=dark] nav a.on{color:var(--ball);box-shadow:inset 0 3px 0 var(--ball)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav a.on{color:var(--ball);box-shadow:inset 0 3px 0 var(--ball)}}
@@ -197,7 +197,7 @@ function ask(html,btns){return new Promise(res=>{const d=$('#dlg');d.innerHTML=h
 
 /* ---------- views ---------- */
 function view(){const h=location.hash.slice(1);return h||'jadual'}
-function nav(){const v=view(),items=[['jadual','Jadual','Langsung'],['skor','Skor','Pengadil'],['kumpulan','Kumpulan','Kedudukan'],['kalah-mati','Carta','Kalah mati']];items.push(['peraturan','Peraturan','Baca dulu']);if(isOwner)items.push(['admin','Admin','Setup']);
+function nav(){const v=view(),items=[['jadual','Jadual','Langsung'],['skor','Skor','Pengadil'],['kumpulan','Kumpulan','Kedudukan'],['kalah-mati','Carta','Kalah mati']];items.push(['peraturan','Peraturan','Baca dulu'],['admin','Admin','AJK']);
   $('#nav').innerHTML=items.map(([h,a,b])=>`<a href="#${h}" class="${v===h||(h==='skor'&&v.startsWith('m-'))?'on':''}"><b>${a}</b>${b}</a>`).join('')}
 function mLine(m){const d=ms[m.id];const[a,b]=m.g?[m.a,m.b]:(labs(m.id)[0]?labs(m.id):koPlaceholder(m.id));
   const st=d&&d.status==='done'?'<span class="chip done">Tamat</span>':d&&d.status==='live'?'<span class="chip live">Langsung</span>':'';
@@ -286,7 +286,7 @@ function vPeraturan(){
   sec('Disiplin masa',`<ul><li>Pasangan slot seterusnya mesti <b>tunggu di tepi court</b> sebelum game semasa tamat. Notis "Bersedia" dipaparkan di tab Jadual.</li><li>Tidak hadir dalam <b>3 minit</b> selepas slot bermula: kalah walkover dengan skor 21:0.</li><li>Jam slot di tab Jadual dikawal oleh AJK dan sama untuk ketiga tiga court.</li></ul>`)+
   sec('Untuk pengadil',`<ol><li>Pengadil ialah seorang pemain daripada pasangan yang dicadangkan dalam jadual. Separuh akhir dan akhir diadili oleh AJK.</li><li>Di tab <b>Skor</b>, tekan "Masukkan PIN pengadil" (sekali sahaja di setiap telefon).</li><li>Buka perlawanan yang anda adili dan pilih nama anda.</li><li>Tekan panel pasangan setiap kali mereka memenangi rally. Guna <b>Undo</b> jika tersalah tekan.</li><li>App memberi amaran tukar court pada 11 dan menamatkan game pada 21.</li><li>Guna <b>Tamat had masa</b> bila wisel 12 minit dibunyikan, atau <b>Walkover</b> jika pasangan tidak hadir.</li></ol><p class="mute">Setiap mata direkod dengan nama pengadil dan masa.</p>`)+
   sec('Jadual ringkas',`<table><tbody><tr><td>9:00</td><td>Taklimat</td></tr><tr><td>9:10</td><td>Slot 1 hingga 6 peringkat kumpulan (13 minit setiap slot)</td></tr><tr><td>10:28</td><td>Semakan kedudukan dan pengumuman 4 pasangan layak</td></tr><tr><td>10:38</td><td>Separuh akhir</td></tr><tr><td>10:55</td><td>Akhir, tempat ketiga, plate</td></tr><tr><td>11:10</td><td>Penyampaian hadiah</td></tr></tbody></table>`)+
-  `<div class="card" style="margin-top:20px"><span class="mute">Untuk AJK:</span> <a href="#admin">Buka tab Admin</a></div>`}
+  ""}
 
 /* ---------- render ---------- */
 function render(){
