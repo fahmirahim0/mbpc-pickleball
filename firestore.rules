@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function pins() { return get(/databases/$(database)/documents/secret/pins).data; }
+    function isRef() { return request.auth != null && exists(/databases/$(database)/documents/refs/$(request.auth.uid)); }
+    function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function balPath() { return /databases/$(database)/documents/secret/balance; }
+    function okP(p, bal) { return !(p.a in bal.a && p.b in bal.b); }
+    function pairsOk() {
+      let pl = request.resource.data.get('pairList', null);
+      return pl == null || !exists(balPath()) || pairsOkWith(pl, get(balPath()).data);
+    }
+    function pairsOkWith(pl, bal) {
+      return pl.size() == 12
+        && okP(pl[0], bal) && okP(pl[1], bal) && okP(pl[2], bal) && okP(pl[3], bal)
+        && okP(pl[4], bal) && okP(pl[5], bal) && okP(pl[6], bal) && okP(pl[7], bal)
+        && okP(pl[8], bal) && okP(pl[9], bal) && okP(pl[10], bal) && okP(pl[11], bal);
+    }
+    match /secret/{d} { allow read, write: if false; }
+    match /refs/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.pin == pins().ref;
+      allow read: if request.auth != null && request.auth.uid == uid;
+    }
+    match /admins/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.pin == pins().admin;
+      allow read: if request.auth != null && request.auth.uid == uid;
+    }
+    match /m/{id} {
+      allow read: if true;
+      allow write: if isRef() || isAdmin();
+    }
+    match /t/config {
+      allow read: if true;
+      allow write: if isAdmin() && pairsOk();
+    }
+    match /t/clock {
+      allow read: if true;
+      allow write: if isAdmin() || isRef();
+    }
+  }
+}
