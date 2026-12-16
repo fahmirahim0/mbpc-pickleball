@@ -137,7 +137,7 @@ window.dispatchEvent(new Event('fbinit'));
 const fbReady=new Promise((res,rej)=>{const go=()=>window.__fbInit.then(res,rej);if(window.__fbInit)go();else window.addEventListener("fbinit",go,{once:true});setTimeout(()=>rej("timeout"),11000)});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEMO=["pami", "nazmin", "DD", "Juan", "Black", "Tom", "Dafa", "Kimi", "Epul", "Mozek", "Jamal", "Amir", "Ijat", "Ammar", "Zul", "Zam", "Khairi", "Panjang", "Hadi", "Hafiz"];let seeding=false;
+const DEMO=["pami", "DD", "Juan", "Black", "Tom", "Dafa", "Kimi", "Epul", "Mozek", "Amir", "Jamal", "Ijat", "Ammar", "Zul", "Zam", "Khairi", "Panjang", "Hadi", "Hafiz", "Zaki"];let seeding=false;
 const CN={1:'VIP2',2:'Court 8',3:'Court 6',9:'semua court'};const cn=c=>CN[c]||('Court '+c);
 const NP=10,GROUPS=['A','B'],GSIZE={A:5,B:5},TARGET_G=15,SWITCH_G=8,TARGET_K=21,SWITCH_K=11,CAPMIN=9;
 const LABELS=['A1','A2','A3','A4','A5','B1','B2','B3','B4','B5'];
