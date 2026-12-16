@@ -115,6 +115,7 @@ const api={
  doc:p=>{const r=doc(fs,p);return{set:d=>setDoc(r,d).catch(e=>{throw err(e)}),delete:()=>deleteDoc(r).catch(e=>{throw err(e)}),onSnapshot:(n,x)=>onSnapshot(r,s=>n(wrap(s)),e=>x&&x(err(e)))}},
  collection:c=>({onSnapshot:(n,x)=>onSnapshot(collection(fs,c),s=>n({docs:s.docs.map(wrap)}),e=>x&&x(err(e)))}),
  role:async()=>{const u=auth.currentUser;if(!u)return{admin:false,court:0};const [a,r]=await Promise.all([getDoc(doc(fs,'admins/'+u.uid)).catch(()=>null),getDoc(doc(fs,'refs/'+u.uid)).catch(()=>null)]);const ad=a&&a.exists()&&a.data().v===2,rd=r&&r.exists()&&r.data().v===2?r.data():null;return{admin:!!ad,court:rd?(+rd.court||0):0}},
+ get:async p=>{try{const s=await getDoc(doc(fs,p));return{ok:true,data:s.exists()?s.data():null}}catch(e){return{ok:false}}},
  claim:async(kind,pin,court)=>{const u=auth.currentUser;if(!u)return false;try{await setDoc(doc(fs,(kind==='admin'?'admins/':'refs/')+u.uid),kind==='admin'?{pin,v:2,at:Date.now()}:{pin,court,v:2,at:Date.now()});return true}catch(e){return false}}
 };
 window.__fbInit=signInAnonymously(auth).then(()=>{window.__fb=api});
@@ -368,7 +369,11 @@ document.addEventListener('click',async e=>{
       const nc={...cfg,players:vals};if(cfg.stage>=1&&pl.join('|')!==(cfg.players||[]).filter(Boolean).join('|')){nc.pairList=null;nc.pairOf=null;nc.pairs=null;nc.stage=0}
       await saveDoc('t/config',nc);toast(pl.length<2*NP?(2*NP-pl.length)+' kotak masih kosong. Lengkapkan Pool A dan Pool B sebelum cabutan.':(2*NP)+' nama disimpan');render();break}
     case 'drawP':{if(cfg.stage>=1){const r=await ask('<h3>Cabut pasangan semula?</h3><p>Cabutan pasangan dan kumpulan sedia ada akan dibuang.</p>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
-      const all=cfg.players||[];const A=shuffle(all.slice(0,NP).filter(Boolean)),B=shuffle(all.slice(NP,2*NP).filter(Boolean));if(A.length!==NP||B.length!==NP){toast('Pool A dan Pool B mesti ada '+NP+' nama setiap satu');return}const pairList=A.map((a,i)=>({a,b:B[i]}));
+      const all=cfg.players||[];const A=shuffle(all.slice(0,NP).filter(Boolean)),B=shuffle(all.slice(NP,2*NP).filter(Boolean));if(A.length!==NP||B.length!==NP){toast('Pool A dan Pool B mesti ada '+NP+' nama setiap satu');return}const nk=s=>String(s||'').trim().toLowerCase();let xs=[];const gs=await db.get('ajk/syarat');
+      if(!gs.ok){const r=await ask('<h3>Tetapan AJK tidak dapat dibaca</h3><p>Teruskan cabutan tanpanya?</p>',[['Batal'],['Teruskan','d']]);if(r.i!==1)return}else if(gs.data&&Array.isArray(gs.data.x))xs=gs.data.x.map(o=>nk(o.a)+'|'+nk(o.b));
+      const bad=(a,b)=>xs.includes(nk(a)+'|'+nk(b))||xs.includes(nk(b)+'|'+nk(a));let Bx=B;for(let k=0;k<20000&&A.some((a,i)=>bad(a,Bx[i]));k++)Bx=shuffle(B);
+      if(A.some((a,i)=>bad(a,Bx[i]))){toast('Cabutan gagal, cuba sekali lagi');return}
+      const pairList=A.map((a,i)=>({a,b:Bx[i]}));
       await saveDoc('t/config',{...cfg,pairList,pairOf:null,pairs:null,stage:1});break}
     case 'drawG':{if(cfg.stage>=2){const r=await ask('<h3>Cabut kumpulan semula?</h3>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
       const lab=shuffle(LABELS);const pairs={};cfg.pairList.forEach((p,i)=>pairs[lab[i]]=[p.a,p.b]);
