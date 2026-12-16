@@ -148,6 +148,8 @@ for(let s=1;s<=NSLOT;s++)for(let c=0;c<3;c++){if(!FIX[s][c])continue;const[a,b]=
 [['M27','T3','Tempat ke 3/4',1,'10:40',21,11,0],['M28','T5','Tempat ke 5/6',2,'10:40',15,8,12],['M29','T7','Tempat ke 7/8',3,'10:40',15,8,12],['M26','F','Akhir',1,'11:00',21,11,0]].forEach(([id,ko,stage,court,time,tg,sw,capm])=>MATCH.push({id,ko,stage,court,time,slot:'F',tg,sw,cap:capm>0,capm,ump:'AJK'}));
 const capMin=m=>m.capm||CAPMIN;
 const byId=Object.fromEntries(MATCH.map(m=>[m.id,m]));
+const UMPI={};{const c={};MATCH.forEach(m=>{if(m.g){c[m.ump]=(c[m.ump]||0);UMPI[m.id]=c[m.ump]++}})}
+const umpPick={};
 const GROUPM=MATCH.filter(m=>m.g);
 let db=null,user=null,isOwner=false,canWrite=null,readOnly=false,refCourt=0;
 let cfg={},clock={},ms={},loaded=false,lastStage=0,openDlg=null,draft=null,showEmpty=false;
@@ -155,6 +157,7 @@ const q={};
 let umpName='';try{umpName=localStorage.getItem('mbpc-ump')||''}catch(e){}
 
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function umpOf(m){if(!m.g)return 'AJK';const p=cfg.pairs&&cfg.pairs[m.ump];return p?p[UMPI[m.id]%2]:'Pasangan '+m.ump}
 function pn(l){const p=cfg.pairs&&cfg.pairs[l];return p?p.join(' & '):''}
 function players(){return (cfg.players||[]).filter(Boolean)}
 function rnd(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
@@ -207,7 +210,7 @@ function nav(){const v=view(),items=[['jadual','Jadual','Langsung'],['skor','Sko
 function mLine(m){const d=ms[m.id];const[a,b]=m.g?[m.a,m.b]:(labs(m.id)[0]?labs(m.id):koPlaceholder(m.id));
   const st=d&&d.status==='done'?'<span class="chip done">Tamat</span>':d&&d.status==='live'?'<span class="chip live">Langsung</span>':'';
   const sc=d?`${d.s1} : ${d.s2}`:'';const n1=pn(a),n2=pn(b);const nr=noRest(m);const nrc=nr.length&&!(d&&d.status==='done')?` <span class="chip nr">${esc(nr.join(', '))} tiada rehat</span>`:'';
-  return `<a class="mt" href="#m-${m.id}"><span style="min-width:0"><b>${esc(a)}</b> lwn <b>${esc(b)}</b> ${st}${nrc}<div class="nm">${esc(cn(m.court)+' · '+(n1&&n2?n1+' · '+n2:m.id))}</div></span><span class="sc">${esc(sc)}</span></a>`}
+  return `<a class="mt" href="#m-${m.id}"><span style="min-width:0"><b>${esc(a)}</b> lwn <b>${esc(b)}</b> ${st}${nrc}<div class="nm">${esc(cn(m.court)+' · '+(n1&&n2?n1+' · '+n2:m.id))}</div>${m.g&&!(d&&d.status==='done')?`<div class="nm">Pengadil: <b>${esc(umpOf(m))}</b>${cfg.pairs?' ('+m.ump+')':''}</div>`:''}</span><span class="sc">${esc(sc)}</span></a>`}
 function courtList(c){const k=m=>m.slot==='F'?(m.time==='11:00'?100:99):m.slot;return MATCH.filter(m=>m.court===c).sort((a,b)=>k(a)-k(b))}
 function courtCurrent(c){return courtList(c).find(m=>!done(m.id))||null}
 function canScore(m){return isOwner||(refCourt&&refCourt===m.court)}
@@ -215,7 +218,7 @@ function vJadual(){
   const s=clock.slot,isG=typeof s==='number';const cur=s?MATCH.filter(m=>m.slot===s):[];
   let live=`<div class="live"><div class="row" style="justify-content:space-between"><h3>${s?(isG?'Slot '+s+' · '+TIMES[s-1]:'Tempat 3 hingga 8 (10:40) dan Akhir (11:00)'):'Belum bermula'}</h3><span class="chip live">${clock.startedAt?'Jam berjalan':'Menunggu'}</span></div>
   <div class="clock" id="clk">${isG?CAPMIN+':00':'--:--'}</div><div style="opacity:.85;font-size:14px;margin-bottom:10px">${isG?'Had masa game kumpulan '+CAPMIN+' minit, main ke '+TARGET_G:s?'Tempat 3/4 dan Akhir ke 21 tanpa had masa. Tempat 5/6 dan 7/8 ke 15, had masa 12 minit (jam di skrin pengadil).':'Admin akan mulakan jam bila slot bermula'}</div>
-  <div class="grid3">${cur.map(m=>{const d=ms[m.id];const[a,b]=m.g?[m.a,m.b]:(labs(m.id)[0]?labs(m.id):koPlaceholder(m.id));return `<a class="ct" href="#m-${m.id}"><div style="font-size:13px;opacity:.8"><b style="font-size:15px">${cn(m.court)}</b> · ${m.stage}</div><b>${esc(a)} lwn ${esc(b)}</b><div class="num" style="font-size:30px;font-weight:800">${d?esc(d.s1+' : '+d.s2):'0 : 0'}</div><div style="font-size:12px;opacity:.8">Pengadil: ${esc(d&&d.ump?d.ump:(m.g?'Pasangan '+m.ump:'AJK'))}${d&&d.t0&&d.status==='live'?` · <span class="mt0s" data-t0="${+d.t0}" data-cap="${m.cap?capMin(m):0}"></span>`:''}</div></a>`}).join('')||'<div style="opacity:.8">Tiada perlawanan aktif</div>'}</div></div>`;
+  <div class="grid3">${cur.map(m=>{const d=ms[m.id];const[a,b]=m.g?[m.a,m.b]:(labs(m.id)[0]?labs(m.id):koPlaceholder(m.id));return `<a class="ct" href="#m-${m.id}"><div style="font-size:13px;opacity:.8"><b style="font-size:15px">${cn(m.court)}</b> · ${m.stage}</div><b>${esc(a)} lwn ${esc(b)}</b><div class="num" style="font-size:30px;font-weight:800">${d?esc(d.s1+' : '+d.s2):'0 : 0'}</div><div style="font-size:12px;opacity:.8">Pengadil: ${esc(d&&d.ump?d.ump:umpOf(m))}${d&&d.t0&&d.status==='live'?` · <span class="mt0s" data-t0="${+d.t0}" data-cap="${m.cap?capMin(m):0}"></span>`:''}</div></a>`}).join('')||'<div style="opacity:.8">Tiada perlawanan aktif</div>'}</div></div>`;
   const next=isG?MATCH.filter(m=>m.slot===(s<NSLOT?s+1:'F')):[];
   if(next.length&&s<NSLOT)live+=`<div class="banner">Bersedia di tepi court (Slot ${s+1}): ${next.map(m=>esc(m.a+' lwn '+m.b+' di '+cn(m.court))).join(', ')}</div>`;
   let ctl='';if(isOwner){ctl=`<details class="card"><summary><b>Kawal jam</b> <span class="mute">(admin sahaja)</span></summary><div class="row" style="margin-top:10px"><select id="slotSel" style="max-width:220px">${Array.from({length:NSLOT},(_,i)=>i+1).map(n=>`<option value="${n}" ${s===n?'selected':''}>Slot ${n} (${TIMES[n-1]})</option>`).join('')}<option value="F" ${s==='F'?'selected':''}>Akhir (10:40)</option></select><button class="btn p" id="startClk">Mula jam</button><button class="btn" id="nextClk">Slot seterusnya</button><button class="btn d" id="stopClk">Henti</button></div></details>`}
@@ -239,7 +242,7 @@ function vMatch(id){
   const[a,b]=ready?L:koPlaceholder(id);
   const fin=d.status==='done',noW=!canScore(m);
   const pl=players();
-  const umpOpts=['',...pl,'AJK'].map(n=>`<option ${n===umpName?'selected':''} value="${esc(n)}">${n?esc(n):'Pilih nama anda'}</option>`).join('');
+  umpName=umpPick[id]||(m.g&&cfg.pairs?umpOf(m):umpName);const umpOpts=['',...pl,'AJK'].map(n=>`<option ${n===umpName?'selected':''} value="${esc(n)}">${n?esc(n):'Pilih nama anda'}</option>`).join('');
   let warn='';
   if(!ready)warn='<div class="banner">Pasangan untuk perlawanan ini belum ditentukan. Tunggu peringkat kumpulan tamat.</div>';
   else if(noW&&!fin&&!isOwner)warn=`<div class="banner ${refCourt?'red':''}">${refCourt?`Phone ini sedang jadi pengadil untuk ${cn(refCourt)}. Perlawanan ini di ${cn(m.court)}.`:`Anda pengadil game ini? Masukkan kata laluan ${cn(m.court)} yang tertera pada clipboard di court.`}<div style="margin-top:10px"><button class="btn y" id="pinRef" style="width:100%;min-height:50px;font-size:17px">${refCourt?'Tukar ke '+cn(m.court):'Saya pengadil game ini'}</button></div></div>`;
@@ -251,8 +254,8 @@ function vMatch(id){
   const nextC=refCourt?courtCurrent(refCourt):null;
   return `<p style="margin:14px 0 0"><a href="#skor">← ${refCourt&&!isOwner?'Perlawanan '+cn(refCourt):'Semua perlawanan'}</a></p>
   <div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">${m.id} · ${esc(m.stage)}</h2><span class="chip">${cn(m.court)} · ${esc(m.time)} malam</span></div>
-  <div class="mute">Main ke ${tgt(m)} mata, tukar court pada ${swp(m)}${m.cap?', had masa '+capMin(m)+' minit':', tiada had masa'}. Pengadil dicadangkan: ${m.g?'Pasangan '+m.ump:'AJK'} ${d.ump?'· Dikemas kini oleh <b>'+esc(d.ump)+'</b>':''}</div>
-  ${fin||noW?'':`<label class="mute" for="ump" style="display:block;margin-top:10px">Saya pengadil perlawanan ini:</label>${pl.length?`<select id="ump">${umpOpts}</select>`:`<input id="umpIn" placeholder="Taip nama anda" value="${esc(umpName)}">`}`}
+  <div class="mute">Main ke ${tgt(m)} mata, tukar court pada ${swp(m)}${m.cap?', had masa '+capMin(m)+' minit':', tiada had masa'}. Pengadil: <b>${esc(umpOf(m))}</b>${m.g&&cfg.pairs?' (pasangan '+m.ump+')':''} ${d.ump?'· Dikemas kini oleh <b>'+esc(d.ump)+'</b>':''}</div>
+  ${fin||noW?'':`<label class="mute" for="ump" style="display:block;margin-top:10px">Pengadil game ini (tukar jika orang lain ganti):</label>${pl.length?`<select id="ump" data-id="${id}">${umpOpts}</select>`:`<input id="umpIn" placeholder="Taip nama anda" value="${esc(umpName)}">`}`}
   ${warn}
   ${fin?`<div class="banner">Game tamat. Pemenang: ${esc(winL(id))} ${d.wo?'(walkover)':d.cap?'(had masa)':''}</div>${nextC&&nextC.id!==id&&!noW?`<a class="btn y" href="#m-${nextC.id}" style="display:block;text-align:center;text-decoration:none;margin:8px 0">Perlawanan seterusnya di ${cn(refCourt)}: ${esc(nextC.id)}</a>`:''}`:''}
   ${ready&&!fin&&!noW?(d.t0?`<div class="mtimer"><span class="mute">${m.cap?'Baki masa game':'Masa game'}</span><span class="mt0 num" data-t0="${+d.t0}" data-cap="${m.cap?capMin(m):0}">--:--</span></div><div class="banner red mtover" style="display:none">Masa ${capMin(m)} minit tamat. Habiskan rally semasa, kemudian tekan <b>Tamat had masa</b>.</div>`:`<button class="btn y" id="startT" style="width:100%;margin-top:12px;min-height:54px;font-size:18px" ${dis?'disabled':''}>Mula game${m.cap?' (jam '+capMin(m)+' minit)':''}</button>`):''}
@@ -396,7 +399,7 @@ document.addEventListener('click',async e=>{
     case 'demoReset':{const r=await ask('<h3>Reset kejohanan?</h3><p>Semua skor, cabutan dan jam dipadam. Senarai nama diisi semula dengan senarai asal.</p>',[['Batal'],['Reset','d']]);if(r.i!==1)return;for(const m of MATCH){try{await db.doc('m/'+m.id).delete()}catch(e){}}await saveDoc('t/clock',{slot:null,startedAt:null});draft=null;await saveDoc('t/config',{...cfg,players:DEMO.slice(),stage:0,pairList:null,pairOf:null,pairs:null});toast('Kejohanan direset');break}
     case 'resetD':{const r=await ask('<h3>Cabut semula dari awal?</h3><p>Senarai pemain kekal. Pasangan dan kumpulan dibuang.</p>',[['Batal'],['Ya','d']]);if(r.i!==1)return;await saveDoc('t/config',{...cfg,pairList:null,pairOf:null,pairs:null,stage:0});break}
   }});
-document.addEventListener('change',e=>{if(e.target.id==='ump'){umpName=e.target.value;try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}render()}});
+document.addEventListener('change',e=>{if(e.target.id==='ump'){umpName=e.target.value;if(e.target.dataset.id)umpPick[e.target.dataset.id]=umpName;try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}render()}});
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.pi!==undefined){if(!draft)draft=Array.from({length:2*NP},(_,i)=>($('#p'+i)||{}).value||'');draft[+e.target.dataset.pi]=e.target.value;const f=draft.filter(v=>v.trim()).length,c=$('#plc');if(c){c.textContent=f+' / '+(2*NP)+' diisi';c.className='chip'+(f===2*NP?' done':'')}[0,NP].forEach(o=>{const n=draft.slice(o,o+NP).filter(v=>v.trim()).length,el=$('#pc'+o);if(el){el.textContent=n+' / '+NP;el.className='chip'+(n===NP?' done':'')}});e.target.closest('.pb').classList.remove('empty');return}
   if(e.target.id==='umpIn'){umpName=e.target.value.trim();try{localStorage.setItem('mbpc-ump',umpName)}catch(x){}}});
 document.addEventListener('focusout',e=>{if(e.target.id==='umpIn')render()});
