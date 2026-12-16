@@ -103,7 +103,7 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 .pb{display:flex;align-items:center;gap:8px}.pb span{flex:none;width:34px;text-align:right;font-family:'Barlow Condensed';font-weight:700;font-size:18px;color:var(--mute)}.pb input{padding:9px 10px}.pb.empty input{border-color:var(--bad);background:light-dark(#fff1f3,#3a1622)}
 .rules ul,.rules ol{margin:0;padding-left:20px}.rules li{margin:6px 0}.rules p{margin:10px 0 0}.rules td:first-child{text-align:left;font-family:'Barlow Condensed';font-weight:700;font-size:18px;white-space:nowrap;width:60px}.rules td{text-align:left}
 .mtimer{display:flex;justify-content:space-between;align-items:center;background:var(--court2);border-radius:14px;padding:10px 16px;margin-top:12px}.mt0{font-size:48px;font-weight:800;line-height:1}.mt0.warn{color:#c77700}.mt0.over{color:var(--bad)}
-.sync{position:absolute;right:16px;top:16px;font-size:12px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;z-index:1}
+.sync{position:absolute;right:16px;top:16px;font-size:12px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;z-index:1}.sync.warn{background:#ff9f1c;color:#1b1b1b;font-weight:700}
 </style>
 </head>
 <body>
@@ -114,19 +114,20 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,signInAnonymously}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,collection,setDoc,deleteDoc,getDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,setDoc,deleteDoc,getDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyBumzDRjmzS4cL94nZppQuAWqXlKYH7wwE",authDomain:"mbpc-pickleball.firebaseapp.com",projectId:"mbpc-pickleball",storageBucket:"mbpc-pickleball.firebasestorage.app",messagingSenderId:"313238664065",appId:"1:313238664065:web:13278eed7c334cff096e80"});
-const auth=getAuth(app),fs=getFirestore(app);
+const auth=getAuth(app);let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=getFirestore(app)}
 const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
 const err=e=>({code:e&&e.code==='permission-denied'?'invalid_argument':(e&&e.code)||'unavailable'});
 const api={
  doc:p=>{const r=doc(fs,p);return{set:d=>setDoc(r,d).catch(e=>{throw err(e)}),delete:()=>deleteDoc(r).catch(e=>{throw err(e)}),onSnapshot:(n,x)=>onSnapshot(r,s=>n(wrap(s)),e=>x&&x(err(e)))}},
- collection:c=>({onSnapshot:(n,x)=>onSnapshot(collection(fs,c),s=>n({docs:s.docs.map(wrap)}),e=>x&&x(err(e)))}),
- role:async()=>{const u=auth.currentUser;if(!u)return{admin:false,court:0};const [a,r]=await Promise.all([getDoc(doc(fs,'admins/'+u.uid)).catch(()=>null),getDoc(doc(fs,'refs/'+u.uid)).catch(()=>null)]);const ad=a&&a.exists()&&a.data().v===2,rd=r&&r.exists()&&r.data().v===2?r.data():null;return{admin:!!ad,court:rd?(+rd.court||0):0}},
+ collection:c=>({onSnapshot:(n,x)=>onSnapshot(collection(fs,c),{includeMetadataChanges:true},s=>n({docs:s.docs.map(wrap),pending:s.docs.filter(d=>d.metadata.hasPendingWrites).length,cache:s.metadata.fromCache}),e=>x&&x(err(e)))}),
+ role:async()=>{const u=auth.currentUser;if(!u)return{admin:false,court:0};const K='mbpc-role-'+u.uid;const [a,r]=await Promise.all([getDoc(doc(fs,'admins/'+u.uid)).catch(()=>null),getDoc(doc(fs,'refs/'+u.uid)).catch(()=>null)]);if(!a&&!r){try{const c=JSON.parse(localStorage.getItem(K));if(c)return c}catch(e){}}const ad=a&&a.exists()&&a.data().v===2,rd=r&&r.exists()&&r.data().v===2?r.data():null;const out={admin:!!ad,court:rd?(+rd.court||0):0};try{localStorage.setItem(K,JSON.stringify(out))}catch(e){}return out},
  get:async p=>{try{const s=await getDoc(doc(fs,p));return{ok:true,data:s.exists()?s.data():null}}catch(e){return{ok:false}}},
  claim:async(kind,pin,court)=>{const u=auth.currentUser;if(!u)return false;try{await setDoc(doc(fs,(kind==='admin'?'admins/':'refs/')+u.uid),kind==='admin'?{pin,v:2,at:Date.now()}:{pin,court,v:2,at:Date.now()});return true}catch(e){return false}}
 };
-window.__fbInit=signInAnonymously(auth).then(()=>{window.__fb=api});
+window.__fbInit=(auth.authStateReady?auth.authStateReady():Promise.resolve()).then(()=>auth.currentUser||signInAnonymously(auth)).then(()=>{window.__fb=api});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.dispatchEvent(new Event('fbinit'));
 </script>
 <script>
@@ -190,7 +191,8 @@ async function saveMatch(id,data){
     d=q[id].next;q[id].next=null}
   delete q[id];setSync()}
 async function saveDoc(path,data){if(!db)return toast('Tiada sambungan');try{await db.doc(path).set(data)}catch(e){console.error(e);toast(e&&e.code==='invalid_argument'?'Hanya admin boleh buat perubahan ini':'Gagal simpan ('+((e&&e.code)||'ralat')+')')}}
-function setSync(){const el=$('#sync');if(!el)return;el.textContent=!db?'Luar talian':Object.keys(q).length?'Menyimpan…':'Langsung'}
+let pendN=0,fromCache=false;function setSync(){const el=$('#sync');if(!el)return;const off=!navigator.onLine||fromCache,n=Math.max(pendN,Object.keys(q).length);el.classList.toggle('warn',off||n>0);el.textContent=!db?'Luar talian':n?(off?'Tiada line · '+n+' game belum dihantar':'Menghantar '+n+' game…'):(off?'Tiada line · data mungkin lama':'Langsung · semua dihantar')}
+window.addEventListener('online',()=>setSync());window.addEventListener('offline',()=>setSync());
 
 /* ---------- dialog ---------- */
 function ask(html,btns){return new Promise(res=>{const d=$('#dlg');d.innerHTML=html+'<div class="row" style="margin-top:16px;justify-content:flex-end">'+btns.map((b,i)=>`<button class="btn ${b[1]||''}" data-i="${i}">${esc(b[0])}</button>`).join('')+'</div>';
@@ -409,7 +411,7 @@ window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
   let got=0;const ready=()=>{if(++got>=3&&!loaded){loaded=true;clearTimeout(timer);render()}};
   db.doc('t/config').onSnapshot(s=>{cfg=s.exists?{...s.data()}:{};if(!loaded)ready();else render()},()=>{});
   db.doc('t/clock').onSnapshot(s=>{clock=s.exists?{...s.data()}:{};if(!loaded)ready();else render()},()=>{});
-  db.collection('m').onSnapshot(s=>{const n={};s.docs.forEach(d=>{n[d.id]=q[d.id]?ms[d.id]:{...d.data()}});Object.keys(q).forEach(k=>{if(ms[k])n[k]=ms[k]});ms=n;
+  db.collection('m').onSnapshot(s=>{pendN=s.pending||0;fromCache=!!s.cache;setSync();const n={};s.docs.forEach(d=>{n[d.id]=q[d.id]?ms[d.id]:{...d.data()}});Object.keys(q).forEach(k=>{if(ms[k])n[k]=ms[k]});ms=n;
     if(!loaded)ready();else if(!(view().startsWith('m-')&&document.querySelector('#dlg[open]')))render()},()=>{});
 })();
 async function refreshRole(){try{const r=await db.role();isOwner=r.admin;refCourt=r.court||0;canWrite=r.admin||!!refCourt;readOnly=!canWrite}catch(e){}}
