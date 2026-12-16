@@ -227,12 +227,12 @@ function vSkor(){
   if(refCourt&&!isOwner){const c=courtCurrent(refCourt);
     dev=`<div class="live" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>Device pengadil: ${cn(refCourt)}</h3><span class="chip live">${cn(refCourt)}</span></div>
     ${c?`<p style="margin:8px 0 12px;opacity:.9">Perlawanan semasa di court ini: <b>${esc(c.id)} · ${esc(c.stage)}</b> (${esc(c.time)})</p><a class="btn y" href="#m-${c.id}" style="display:block;text-align:center;text-decoration:none;font-size:18px">Buka perlawanan semasa</a>`:'<p>Semua perlawanan di court ini sudah tamat.</p>'}</div>
-    <h2>Semua perlawanan ${cn(refCourt)}</h2><div class="card">${courtList(refCourt).map(mLine).join('')}</div>`;return dev}
+    <h2>Semua perlawanan ${cn(refCourt)}</h2><div class="card">${courtList(refCourt).map(mLine).join('')}</div><p style="margin-top:16px;text-align:center"><button class="btn" id="pinRef">Tukar court pengadil</button></p>`;return dev}
   const open=MATCH.filter(m=>ms[m.id]&&ms[m.id].status==='live'),cur=clock.slot?MATCH.filter(m=>m.slot===clock.slot&&!done(m.id)):[];
   const rest=MATCH.filter(m=>!done(m.id)&&!open.includes(m)&&!cur.includes(m)),fin=MATCH.filter(m=>done(m.id));
   const sec=(t,l)=>l.length?`<h2>${t}</h2><div class="card">${l.map(mLine).join('')}</div>`:'';
   return (isOwner?'<div class="card" style="margin-top:16px"><b>Mod admin</b><div class="mute">Anda boleh masukkan dan betulkan skor untuk semua court.</div></div>':'<p class="mute" style="margin-top:16px">Skor dimasukkan oleh pengadil di setiap court dan dikemas kini secara langsung.</p>')+sec('Sedang berlangsung',open)+sec('Slot semasa',cur)+sec('Akan datang',rest)+sec('Sudah tamat',fin)+
-  (isOwner?'':'<p style="margin-top:24px;text-align:center"><button class="btn" id="pinRef" style="font-size:13px;min-height:36px;padding:6px 12px;opacity:.7">Device pengadil</button></p>')}
+  (isOwner?'':'<p style="margin-top:24px;text-align:center"><button class="btn" id="pinRef" style="font-size:13px;min-height:36px;padding:6px 12px;opacity:.85">'+(refCourt?'Tukar court pengadil':'Saya pengadil')+'</button></p>')}
 function vMatch(id){
   const m=byId[id];if(!m)return '<p>Perlawanan tidak dijumpai.</p>';
   const d=ms[id]||{s1:0,s2:0,status:'',log:[]};const L=labs(id);const ready=!!L[0];
@@ -242,7 +242,7 @@ function vMatch(id){
   const umpOpts=['',...pl,'AJK'].map(n=>`<option ${n===umpName?'selected':''} value="${esc(n)}">${n?esc(n):'Pilih nama anda'}</option>`).join('');
   let warn='';
   if(!ready)warn='<div class="banner">Pasangan untuk perlawanan ini belum ditentukan. Tunggu peringkat kumpulan tamat.</div>';
-  else if(noW&&refCourt&&!fin)warn=`<div class="banner red">Device ini untuk ${cn(refCourt)} sahaja. Perlawanan ini di ${cn(m.court)}.</div>`;
+  else if(noW&&!fin&&!isOwner)warn=`<div class="banner ${refCourt?'red':''}">${refCourt?`Phone ini sedang jadi pengadil untuk ${cn(refCourt)}. Perlawanan ini di ${cn(m.court)}.`:`Anda pengadil game ini? Masukkan kata laluan ${cn(m.court)} yang tertera pada clipboard di court.`}<div style="margin-top:10px"><button class="btn y" id="pinRef" style="width:100%;min-height:50px;font-size:17px">${refCourt?'Tukar ke '+cn(m.court):'Saya pengadil game ini'}</button></div></div>`;
   else if(!umpName&&!fin&&!noW)warn='<div class="banner">Pilih nama anda sebagai pengadil dahulu.</div>';
   if(noRest(m).length&&!fin)warn+=`<div class="banner">${esc(noRest(m).join(' dan '))} baru selesai game di slot sebelum ini. Benarkan rehat sebentar sebelum mula.</div>`;
   if(d.decider&&!fin)warn+='<div class="banner">Masa tamat dengan skor seri. Main 1 mata penentu: rally seterusnya menentukan pemenang.</div>';
@@ -418,10 +418,10 @@ window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
     if(!loaded)ready();else if(!(view().startsWith('m-')&&document.querySelector('#dlg[open]')))render()},()=>{});
 })();
 async function refreshRole(){try{const r=await db.role();isOwner=r.admin;refCourt=r.court||0;canWrite=r.admin||!!refCourt;readOnly=!canWrite}catch(e){}}
-async function enterPin(kind){const r=await ask(`<h3>${kind==='admin'?'PIN admin':'Device pengadil'}</h3><p class="mute">${kind==='admin'?'Masukkan PIN admin untuk buka tab Admin.':'Untuk 3 device pengadil sahaja. Masukkan PIN court yang diberi oleh admin. Device ini akan dikunci kepada court tersebut.'}</p>${kind==='admin'?'<input inputmode="numeric" autocomplete="off" placeholder="PIN admin">':'<input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Kata laluan court">'}`,[['Batal'],['Masuk','p']]);
+async function enterPin(kind){const r=await ask(`<h3>${kind==='admin'?'PIN admin':'Saya pengadil'}</h3><p class="mute">${kind==='admin'?'Masukkan PIN admin untuk buka tab Admin.':'Masukkan kata laluan court yang tertera pada clipboard di court. Phone ini boleh masukkan skor untuk court tersebut sahaja.'}</p>${kind==='admin'?'<input inputmode="numeric" autocomplete="off" placeholder="PIN admin">':'<input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Kata laluan court">'}`,[['Batal'],['Masuk','p']]);
   if(r.i!==1||!r.v)return;const pin=kind==='admin'?r.v.trim():r.v.trim().toLowerCase().replace(/\s+/g,'');let ok=false;
   if(kind==='admin')ok=await db.claim('admin',pin);else{for(const c of [1,2,3]){if(await db.claim('ref',pin,c)){ok=true;break}}}
-  if(ok){await refreshRole();toast(kind==='admin'?'Akses admin dibuka':'Device ini kini pengadil untuk '+cn(refCourt));if(kind!=='admin')location.hash='skor';render()}else toast('PIN salah')}
+  if(ok){await refreshRole();toast(kind==='admin'?'Akses admin dibuka':'Phone ini kini pengadil untuk '+cn(refCourt));if(kind!=='admin'&&!location.hash.startsWith('#m-'))location.hash='skor';render()}else toast(kind==='admin'?'PIN salah':'Kata laluan salah')}
 }
 </script>
 </body>
