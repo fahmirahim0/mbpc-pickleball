@@ -103,7 +103,8 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 .pb{display:flex;align-items:center;gap:8px}.pb span{flex:none;width:34px;text-align:right;font-family:'Barlow Condensed';font-weight:700;font-size:18px;color:var(--mute)}.pb input{padding:9px 10px}.pb.empty input{border-color:var(--bad);background:light-dark(#fff1f3,#3a1622)}
 .rules ul,.rules ol{margin:0;padding-left:20px}.rules li{margin:6px 0}.rules p{margin:10px 0 0}.rules td:first-child{text-align:left;font-family:'Barlow Condensed';font-weight:700;font-size:18px;white-space:nowrap;width:60px}.rules td{text-align:left}
 .mtimer{display:flex;justify-content:space-between;align-items:center;background:var(--court2);border-radius:14px;padding:10px 16px;margin-top:12px}.mt0{font-size:48px;font-weight:800;line-height:1}.mt0.warn{color:#c77700}.mt0.over{color:var(--bad)}
-.sync{position:absolute;right:16px;top:16px;font-size:12px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;z-index:1}.sync.warn{background:#ff9f1c;color:#1b1b1b;font-weight:700}
+.sync{position:absolute;right:16px;top:16px;font-size:12px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;z-index:1}.drw{position:fixed;inset:0;z-index:40;background:var(--court);color:#fff;display:flex;flex-direction:column;padding:16px max(4vw,16px) calc(16px + env(safe-area-inset-bottom))}.drHead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.drHead small{opacity:.8;font-size:13px}.drHead h2{margin:2px 0 0;color:#fff;font-size:24px}.drCount{background:rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap}.drList{flex:1;overflow:auto;margin:12px 0}.drRow{display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border-radius:10px;padding:5px 10px;margin-bottom:4px;font-size:16px}.drN{flex:0 0 auto;min-width:28px;height:28px;border-radius:99px;background:var(--court);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}.drAmp{opacity:.5}.drG h3{color:#fff;margin:4px 0;font-size:16px}.drEmpty{text-align:center;opacity:.85;font-size:20px;margin-top:30vh}.drBig{width:100%;min-height:66px;font-size:28px;font-weight:800;letter-spacing:2px;margin-bottom:8px}.drw.rolling .drRow{opacity:.75}.drw .btn:disabled{opacity:.45}#drGuna{background:#fff;color:var(--court);font-weight:800;min-height:50px}#drTutup{min-height:50px}
+.sync.warn{background:#ff9f1c;color:#1b1b1b;font-weight:700}
 </style>
 </head>
 <body>
@@ -363,6 +364,48 @@ function summary(){const lines=['*Keputusan Kejohanan Melaka Brotherhood Pickleb
   return lines.join('\n')}
 async function copy(){try{await navigator.clipboard.writeText(summary());toast('Keputusan disalin. Tampal dalam WhatsApp.')}catch(e){ask('<h3>Salin manual</h3><textarea rows="10" readonly>'+esc(summary())+'</textarea>',[['Tutup']])}}
 
+/* ---------- skrin cabutan ---------- */
+let DR=null;try{Object.defineProperty(window,'__DR',{get:()=>DR})}catch(e){}
+const nk=s=>String(s||'').trim().toLowerCase();
+function drPairs(){const D=DR;let Bx=shuffle(D.B);for(let k=0;k<20000&&D.A.some((a,i)=>D.bad(a,Bx[i]));k++)Bx=shuffle(D.B);return D.A.some((a,i)=>D.bad(a,Bx[i]))?null:D.A.map((a,i)=>({a,b:Bx[i]}))}
+function drNext(){return DR.kind==='P'?drPairs():shuffle(LABELS)}
+function drBody(){const D=DR,c=D.cur;
+  if(!c)return `<div class="drEmpty">Tekan <b>CABUT</b> untuk mula</div>`;
+  if(D.kind==='P')return c.map((p,i)=>`<div class="drRow"><span class="drN">${i+1}</span><b>${esc(p.a)}</b><span class="drAmp">&amp;</span><b>${esc(p.b)}</b></div>`).join('');
+  const by={};cfg.pairList.forEach((p,i)=>by[c[i]]=p);
+  return ['A','B'].map(g=>`<div class="drG"><h3>Kumpulan ${g}</h3>${LABELS.filter(l=>l[0]===g).map(l=>`<div class="drRow"><span class="drN">${l}</span><b>${esc(by[l].a)}</b><span class="drAmp">&amp;</span><b>${esc(by[l].b)}</b></div>`).join('')}</div>`).join('')}
+function drPaint(){const el=$('#drawUI');if(!el||!DR)return;
+  el.querySelector('.drList').innerHTML=drBody();
+  el.querySelector('.drCount').textContent=DR.n?'Cabutan ke '+DR.n:'Belum dicabut';
+  el.querySelector('#drGuna').disabled=!DR.n||DR.rolling;el.querySelector('#drCabut').disabled=DR.rolling}
+async function drOpen(kind){
+  if(kind==='P'){
+    if(cfg.stage>=1){const r=await ask('<h3>Cabut pasangan semula?</h3><p>Cabutan pasangan dan kumpulan sedia ada akan dibuang bila anda tekan Guna pasangan ini.</p>',[['Batal'],['Teruskan','d']]);if(r.i!==1)return}
+    const all=cfg.players||[];const A=all.slice(0,NP).filter(Boolean),B=all.slice(NP,2*NP).filter(Boolean);
+    if(A.length!==NP||B.length!==NP){toast('Pool A dan Pool B mesti ada '+NP+' nama setiap satu');return}
+    let xs=[];const gs=await db.get('ajk/syarat');
+    if(!gs.ok){const r=await ask('<h3>Tetapan AJK tidak dapat dibaca</h3><p>Teruskan cabutan tanpanya?</p>',[['Batal'],['Teruskan','d']]);if(r.i!==1)return}else if(gs.data&&Array.isArray(gs.data.x))xs=gs.data.x.map(o=>nk(o.a)+'|'+nk(o.b));
+    DR={kind,A,B,xs,bad:(a,b)=>xs.includes(nk(a)+'|'+nk(b))||xs.includes(nk(b)+'|'+nk(a)),cur:null,n:0}}
+  else{
+    if(!cfg.pairList){toast('Cabut pasangan dahulu');return}
+    if(cfg.stage>=2){const r=await ask('<h3>Cabut kumpulan semula?</h3><p>Cabutan kumpulan sedia ada akan dibuang bila anda tekan Guna kumpulan ini.</p>',[['Batal'],['Teruskan','d']]);if(r.i!==1)return}
+    DR={kind,cur:null,n:0}}
+  const el=document.createElement('div');el.id='drawUI';el.className='drw';
+  el.innerHTML=`<div class="drHead"><div><small>Melaka Brotherhood Pickleball Club</small><h2>${kind==='P'?'Cabutan pasangan':'Cabutan kumpulan'}</h2></div><span class="drCount"></span></div>
+  <div class="drList"></div>
+  <div class="drBar"><button class="btn y drBig" id="drCabut">CABUT</button><div class="row"><button class="btn p" id="drGuna" style="flex:1">${kind==='P'?'Guna pasangan ini':'Guna kumpulan ini'}</button><button class="btn" id="drTutup">Batal</button></div></div>`;
+  document.body.appendChild(el);document.body.style.overflow='hidden';drPaint()}
+async function drRoll(){if(!DR||DR.rolling)return;DR.rolling=true;const el=$('#drawUI');el.classList.add('rolling');drPaint();
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  const D=DR;for(let i=0;i<9;i++){if(DR!==D)return;DR.cur=drNext();if(!DR.cur)break;el.querySelector('.drList').innerHTML=drBody();await new Promise(r=>setTimeout(r,60+i*12))}
+  if(DR!==D)return;const fin=drNext();if(!fin){DR.rolling=false;el.classList.remove('rolling');toast('Cabutan gagal, tekan sekali lagi');drPaint();return}
+  DR.cur=fin;DR.n++;DR.rolling=false;el.classList.remove('rolling');drPaint()}
+async function drSave(){if(!DR||!DR.cur)return;const D=DR;
+  const r=await ask(`<h3>${D.kind==='P'?'Guna pasangan ini?':'Guna kumpulan ini?'}</h3><p>Keputusan cabutan ke ${D.n} akan disimpan dan dipaparkan kepada semua pemain.</p>`,[['Batal'],['Ya, guna','p']]);if(r.i!==1)return;
+  if(D.kind==='P')await saveDoc('t/config',{...cfg,pairList:D.cur,pairOf:null,pairs:null,stage:1});
+  else{const pairs={};cfg.pairList.forEach((p,i)=>pairs[D.cur[i]]=[p.a,p.b]);await saveDoc('t/config',{...cfg,pairOf:D.cur,pairs,stage:2})}
+  drClose();toast(D.kind==='P'?'Pasangan disimpan':'Kumpulan disimpan')}
+function drClose(){const el=$('#drawUI');if(el)el.remove();document.body.style.overflow='';DR=null}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-p]');if(!t)return;const v=view();const id=v.startsWith('m-')?v.slice(2):null;
   if(t.dataset.p&&id){if(!umpName){toast('Pilih nama anda dahulu');return}point(id,+t.dataset.p);return}
@@ -384,16 +427,11 @@ document.addEventListener('click',async e=>{
       showEmpty=pl.length<2*NP;draft=null;
       const nc={...cfg,players:vals};if(cfg.stage>=1&&pl.join('|')!==(cfg.players||[]).filter(Boolean).join('|')){nc.pairList=null;nc.pairOf=null;nc.pairs=null;nc.stage=0}
       await saveDoc('t/config',nc);toast(pl.length<2*NP?(2*NP-pl.length)+' kotak masih kosong. Lengkapkan Pool A dan Pool B sebelum cabutan.':(2*NP)+' nama disimpan');render();break}
-    case 'drawP':{if(cfg.stage>=1){const r=await ask('<h3>Cabut pasangan semula?</h3><p>Cabutan pasangan dan kumpulan sedia ada akan dibuang.</p>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
-      const all=cfg.players||[];const A=shuffle(all.slice(0,NP).filter(Boolean)),B=shuffle(all.slice(NP,2*NP).filter(Boolean));if(A.length!==NP||B.length!==NP){toast('Pool A dan Pool B mesti ada '+NP+' nama setiap satu');return}const nk=s=>String(s||'').trim().toLowerCase();let xs=[];const gs=await db.get('ajk/syarat');
-      if(!gs.ok){const r=await ask('<h3>Tetapan AJK tidak dapat dibaca</h3><p>Teruskan cabutan tanpanya?</p>',[['Batal'],['Teruskan','d']]);if(r.i!==1)return}else if(gs.data&&Array.isArray(gs.data.x))xs=gs.data.x.map(o=>nk(o.a)+'|'+nk(o.b));
-      const bad=(a,b)=>xs.includes(nk(a)+'|'+nk(b))||xs.includes(nk(b)+'|'+nk(a));let Bx=B;for(let k=0;k<20000&&A.some((a,i)=>bad(a,Bx[i]));k++)Bx=shuffle(B);
-      if(A.some((a,i)=>bad(a,Bx[i]))){toast('Cabutan gagal, cuba sekali lagi');return}
-      const pairList=A.map((a,i)=>({a,b:Bx[i]}));
-      await saveDoc('t/config',{...cfg,pairList,pairOf:null,pairs:null,stage:1});break}
-    case 'drawG':{if(cfg.stage>=2){const r=await ask('<h3>Cabut kumpulan semula?</h3>',[['Batal'],['Cabut semula','d']]);if(r.i!==1)return}
-      const lab=shuffle(LABELS);const pairs={};cfg.pairList.forEach((p,i)=>pairs[lab[i]]=[p.a,p.b]);
-      await saveDoc('t/config',{...cfg,pairOf:lab,pairs,stage:2});break}
+    case 'drawP':drOpen('P');break;
+    case 'drawG':drOpen('G');break;
+    case 'drCabut':drRoll();break;
+    case 'drGuna':drSave();break;
+    case 'drTutup':drClose();break;
     case 'resetS':{const r=await ask('<h3>Padam semua skor?</h3><p>Taip PADAM untuk sahkan.</p><input>',[['Batal'],['Padam','d']]);if(r.i!==1||r.v!=='PADAM')return;
       for(const m of MATCH){try{await db.doc('m/'+m.id).delete()}catch(e){}}toast('Semua skor dipadam');break}
     case 'demoReset':{const r=await ask('<h3>Reset kejohanan?</h3><p>Semua skor, cabutan dan jam dipadam. Senarai nama diisi semula dengan senarai asal.</p>',[['Batal'],['Reset','d']]);if(r.i!==1)return;for(const m of MATCH){try{await db.doc('m/'+m.id).delete()}catch(e){}}await saveDoc('t/clock',{slot:null,startedAt:null});draft=null;await saveDoc('t/config',{...cfg,players:DEMO.slice(),stage:0,pairList:null,pairOf:null,pairs:null});toast('Kejohanan direset');break}
