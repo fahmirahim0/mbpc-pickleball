@@ -104,7 +104,8 @@ dialog::backdrop{background:rgba(5,15,30,.6)}
 .rules ul,.rules ol{margin:0;padding-left:20px}.rules li{margin:6px 0}.rules p{margin:10px 0 0}.rules td:first-child{text-align:left;font-family:'Barlow Condensed';font-weight:700;font-size:18px;white-space:nowrap;width:60px}.rules td{text-align:left}
 .mtimer{display:flex;justify-content:space-between;align-items:center;background:var(--court2);border-radius:14px;padding:10px 16px;margin-top:12px}.mt0{font-size:48px;font-weight:800;line-height:1}.mt0.warn{color:#c77700}.mt0.over{color:var(--bad)}
 .sync{position:absolute;right:16px;top:16px;font-size:12px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;z-index:1}.drw{position:fixed;inset:0;z-index:40;background:var(--court);color:#fff;display:flex;flex-direction:column;padding:16px max(4vw,16px) calc(16px + env(safe-area-inset-bottom))}.drHead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.drHead small{opacity:.8;font-size:13px}.drHead h2{margin:2px 0 0;color:#fff;font-size:24px}.drCount{background:rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap}.drList{flex:1;overflow:auto;margin:12px 0}.drRow{display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border-radius:10px;padding:5px 10px;margin-bottom:4px;font-size:16px}.drN{flex:0 0 auto;min-width:28px;height:28px;border-radius:99px;background:var(--court);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}.drAmp{opacity:.5}.drG h3{color:#fff;margin:4px 0;font-size:16px}.drEmpty{text-align:center;opacity:.85;font-size:20px;margin-top:30vh}.drBig{width:100%;min-height:66px;font-size:28px;font-weight:800;letter-spacing:2px;margin-bottom:8px}.drw.rolling .drRow{opacity:.75}.drw .btn:disabled{opacity:.45}#drGuna{background:#fff;color:var(--court);font-weight:800;min-height:50px}#drTutup{min-height:50px}
-.sync.warn{background:#ff9f1c;color:#1b1b1b;font-weight:700}
+.sides{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;font-weight:700;color:var(--mute,#5b6b84);text-transform:uppercase;letter-spacing:.5px}.sides .btn{font-size:13px;min-height:34px;padding:4px 12px;text-transform:none;letter-spacing:0}
+.sync.warn{top:auto;bottom:10px;background:#ff9f1c;color:#1b1b1b;font-weight:700}
 </style>
 </head>
 <body>
@@ -150,7 +151,7 @@ for(let s=1;s<=NSLOT;s++)for(let c=0;c<3;c++){if(!FIX[s][c])continue;const[a,b]=
 const capMin=m=>m.capm||CAPMIN;
 const byId=Object.fromEntries(MATCH.map(m=>[m.id,m]));
 const UMPI={};{const c={};MATCH.forEach(m=>{if(m.g){c[m.ump]=(c[m.ump]||0);UMPI[m.id]=c[m.ump]++}})}
-const umpPick={};
+const umpPick={},flipView={};
 const GROUPM=MATCH.filter(m=>m.g);
 let db=null,user=null,isOwner=false,canWrite=null,readOnly=false,refCourt=0;
 let cfg={},clock={},ms={},loaded=false,lastStage=0,openDlg=null,draft=null,showEmpty=false;
@@ -196,7 +197,7 @@ async function saveMatch(id,data){
     d=q[id].next;q[id].next=null}
   delete q[id];setSync()}
 async function saveDoc(path,data){if(!db)return toast('Tiada sambungan');try{await db.doc(path).set(data)}catch(e){console.error(e);toast(e&&e.code==='invalid_argument'?'Hanya admin boleh buat perubahan ini':'Gagal simpan ('+((e&&e.code)||'ralat')+')')}}
-let pendN=0,fromCache=false;function setSync(){const el=$('#sync');if(!el)return;const off=!navigator.onLine||fromCache,n=Math.max(pendN,Object.keys(q).length);el.classList.toggle('warn',off||n>0);el.textContent=!db?'Luar talian':n?(off?'Tiada line · '+n+' game belum dihantar':'Menghantar '+n+' game…'):(off?'Tiada line · data mungkin lama':'Langsung · semua dihantar')}
+let pendN=0,fromCache=false;function setSync(){const el=$('#sync');if(!el)return;const off=!navigator.onLine||fromCache,n=Math.max(pendN,Object.keys(q).length);el.classList.toggle('warn',off||n>0);el.textContent=!db?'Luar talian':n?(off?n+' game belum dihantar':'Menghantar…'):(off?'Tiada line':'Langsung')}
 window.addEventListener('online',()=>setSync());window.addEventListener('offline',()=>setSync());
 
 /* ---------- dialog ---------- */
@@ -260,8 +261,8 @@ function vMatch(id){
   ${warn}
   ${fin?`<div class="banner">Game tamat. Pemenang: ${esc(winL(id))} ${d.wo?'(walkover)':d.cap?'(had masa)':''}</div>${nextC&&nextC.id!==id&&!noW?`<a class="btn y" href="#m-${nextC.id}" style="display:block;text-align:center;text-decoration:none;margin:8px 0">Perlawanan seterusnya di ${cn(m.court)}: ${esc(nextC.id)}</a>`:''}`:''}
   ${ready&&!fin&&!noW?(d.t0?`<div class="mtimer"><span class="mute">${m.cap?'Baki masa game':'Masa game'}</span><span class="mt0 num" data-t0="${+d.t0}" data-cap="${m.cap?capMin(m):0}">--:--</span></div><div class="banner red mtover" style="display:none">Masa ${capMin(m)} minit tamat. Habiskan rally semasa, kemudian tekan <b>Tamat had masa</b>.</div>`:`<button class="btn y" id="startT" style="width:100%;margin-top:12px;min-height:54px;font-size:18px" ${dis?'disabled':''}>Mula game${m.cap?' (jam '+capMin(m)+' minit)':''}</button>`):''}
-  <div class="pan"><button class="tap" data-p="1" ${dis?'disabled':''}><div class="lb">${esc(a)}</div><div class="who">${esc(pn(a))}</div><div class="big">${d.s1}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button>
-  <button class="tap b" data-p="2" ${dis?'disabled':''}><div class="lb">${esc(b)}</div><div class="who">${esc(pn(b))}</div><div class="big">${d.s2}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button></div>
+  ${(()=>{const t1=`<button class="tap" data-p="1" ${dis?'disabled':''}><div class="lb">${esc(a)}</div><div class="who">${esc(pn(a))}</div><div class="big">${d.s1}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button>`,t2=`<button class="tap b" data-p="2" ${dis?'disabled':''}><div class="lb">${esc(b)}</div><div class="who">${esc(pn(b))}</div><div class="big">${d.s2}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button>`;const sw=(d.switched?1:0)^(flipView[id]?1:0);
+  return `<div class="sides"><span>Kiri</span><span>${!fin&&!noW?'<button class="btn" id="flipS">⇄ Tukar sisi skrin</button>':''}</span><span>Kanan</span></div><div class="pan">${sw?t2+t1:t1+t2}</div>${!fin&&!noW&&!d.t0?'<div class="mute" style="margin-top:6px">Dilihat dari tempat pengadil berdiri: pasangan di kiri skrin bermula di sebelah kiri court. Bila tukar court, kedudukan di skrin bertukar sendiri.</div>':''}`})()}
   ${noW?'':`<div class="row">${fin?(isOwner?'<button class="btn d" id="reopen">Buka semula (admin)</button>':''):`<button class="btn" id="undo" ${dis||!(d.log||[]).length?'disabled':''}>Undo</button>${m.cap?`<button class="btn y" id="capb" ${dis||d.decider?'disabled':''}>Tamat had masa</button>`:''}<button class="btn d" id="wob" ${dis?'disabled':''}>Walkover</button>`}
   ${d.switched?'<span class="chip">Sudah tukar court</span>':''}</div>`}
   <h2>Rekod pengadil</h2><div class="card log">${log}</div>`}
@@ -429,6 +430,7 @@ document.addEventListener('click',async e=>{
       await saveDoc('t/config',nc);toast(pl.length<2*NP?(2*NP-pl.length)+' kotak masih kosong. Lengkapkan Pool A dan Pool B sebelum cabutan.':(2*NP)+' nama disimpan');render();break}
     case 'drawP':drOpen('P');break;
     case 'drawG':drOpen('G');break;
+    case 'flipS':if(id){flipView[id]=!flipView[id];render()}break;
     case 'drCabut':drRoll();break;
     case 'drGuna':drSave();break;
     case 'drTutup':drClose();break;
