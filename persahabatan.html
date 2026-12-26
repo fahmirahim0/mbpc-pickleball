@@ -88,6 +88,30 @@ nav a.on{color:var(--blue)}
 table.res{width:100%;border-collapse:collapse;font-size:15px}table.res td,table.res th{padding:10px 6px;border-top:.5px solid var(--sep);text-align:left;vertical-align:top}
 table.res th{font-size:12px;font-weight:400;color:var(--mute);border-top:0;text-transform:uppercase}
 ol{padding-left:20px}
+/* Warna asal MBPC: biru court, kuning bola, merah. */
+:root{--blue:#1f5fa8;--red:#c8442f;--yellow:#ffd23f;--green:#1f8f5f;--orange:#ffd23f;--court:#1f5fa8}
+.top{background:light-dark(rgba(31,95,168,.97),rgba(23,72,128,.96));color:#fff;border-bottom:0}
+.top small{color:rgba(255,255,255,.82)}
+.top::after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border:3px solid rgba(255,255,255,.16);border-radius:50%;pointer-events:none}
+.sync{color:#fff;background:rgba(255,255,255,.16);padding:3px 9px 3px 7px;border-radius:99px}
+.sync::before{background:#6ee7a1}.sync.warn{color:#1b1b1b;background:var(--yellow)}.sync.warn::before{background:#b45309}
+.board{background:var(--blue);color:#fff}
+.board>div:first-child .t,.board>div:nth-child(3) .t{color:#fff}
+.board .vs,.board .pts{color:rgba(255,255,255,.8)}
+.board .res{background:var(--yellow);color:#1b1b1b}
+.tap .plus{background:var(--yellow);color:#1b1b1b}
+.tag.live{background:var(--yellow);color:#1b1b1b}
+.ml.live .n{background:var(--yellow);color:#1b1b1b}.ml.done .n{background:var(--blue);color:#fff}
+.ml .pr .win{color:var(--green)}
+.btn{color:var(--blue)}
+.btn.p{background:var(--blue);color:#fff}.btn.y{background:var(--yellow);color:#1b1b1b}.btn.d{color:var(--red)}
+.banner.y{background:var(--yellow);color:#1b1b1b}
+.banner.g{background:var(--green);color:#fff}
+.nowc .ct{color:var(--blue)}
+nav a.on{color:var(--blue)}
+@media(prefers-color-scheme:dark){.btn{color:#8fb8ef}nav a.on{color:var(--yellow)}.nowc .ct{color:#8fb8ef}a{color:#8fb8ef}}
+dialog .row .btn{color:var(--blue)}
+@media(prefers-color-scheme:dark){dialog .row .btn{color:#8fb8ef}}
 </style>
 </head>
 <body>
