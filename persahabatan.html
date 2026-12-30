@@ -143,8 +143,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 const N=6,G_T=15,R_T=11,R_SW=5,SLOT=35,WARM=10;
 const COURT=i=>i<3?'Court 8':'Court 6';
 const DEFAULT={teamL:'KAG Pickleballerz',teamR:'KBM KitchenKillers',start:'9:15',matches:[
- {l:'Wanka & Hafiz',r:'Oe & Epul'},{l:'Tom & DD',r:'Dafa & Black'},{l:'Hafiz & Jay',r:'Zam & Zul'},
- {l:'Nazi & Pian',r:'Mozek & Hadi'},{l:'Sopel & Ijat',r:'Nazmin & Pami'},{l:'Khairi & Wanka',r:'Juan & Ammar'}]};
+ {l:'Wanka & Hafiz',r:'Oe & Epul',u:'Jay & Juan'},{l:'Tom & DD',r:'Dafa & Black',u:'Nazi & Oe'},{l:'Hafiz & Jay',r:'Zam & Zul',u:'Tom & Mozek'},
+ {l:'Nazi & Pian',r:'Mozek & Hadi',u:'Khairi & Zam'},{l:'Sopel & Ijat',r:'Nazmin & Pami',u:'Pian & Epul'},{l:'Khairi & Wanka',r:'Juan & Ammar',u:'Sopel & Hadi'}]};
 let cfg=DEFAULT,ms={},isAdmin=false,isRef=false,pendN=0,fromCache=false;
 const flip={};let refName='';try{refName=localStorage.getItem('kagkbm-ref')||''}catch(e){}
 const $=s=>document.querySelector(s);
@@ -174,7 +174,7 @@ function canScore(){return isAdmin||isRef}
 function mLine(i){const m=cfg.matches[i],r=st(i),live=r.status==='live'&&!r.done;
   const courtIdx=i<3?i:i-3;const first=[0,1,2].map(k=>i<3?k:k+3).find(k=>!st(k).done);
   const lab=r.done?gameTxt(r):live?'<span class="tag live">Sedang main</span> '+gameTxt(r,true):i===first?'<span class="tag">Seterusnya</span> '+estTime(courtIdx):estTime(courtIdx);
-  return `<a class="ml ${r.done?'done':live?'live':''}" href="#p${i+1}"><span class="n">${i+1}</span><span><div class="pr"><span class="${r.winner===1?'win':''}">${esc(m.l)}</span> <span class="mute">lwn</span> <span class="${r.winner===2?'win':''}">${esc(m.r)}</span></div><div class="mute">${lab}</div></span><span class="sc">${r.status?r.wins[0]+' : '+r.wins[1]:''}</span></a>`}
+  return `<a class="ml ${r.done?'done':live?'live':''}" href="#p${i+1}"><span class="n">${i+1}</span><span><div class="pr"><span class="${r.winner===1?'win':''}">${esc(m.l)}</span> <span class="mute">lwn</span> <span class="${r.winner===2?'win':''}">${esc(m.r)}</span></div><div class="mute">${lab}</div>${m.u?`<div class="mute" style="font-size:13px">Pengadil: ${esc(m.u)}</div>`:''}</span><span class="sc">${r.status?r.wins[0]+' : '+r.wins[1]:''}</span></a>`}
 function board(){const T=totals();let res='';
   if(T.done===N){let w=0,why='';if(T.ml!==T.mr){w=T.ml>T.mr?1:2}else if(T.gl!==T.gr){w=T.gl>T.gr?1:2;why=' (jumlah game)'}else if(T.pl!==T.pr){w=T.pl>T.pr?1:2;why=' (jumlah mata)'}
     res=`<div class="res">${w?'Pemenang: '+esc(w===1?cfg.teamL:cfg.teamR)+why:'Keputusan seri sepenuhnya'}</div>`}
@@ -184,7 +184,7 @@ function curOf(ids){const live=ids.find(k=>st(k).status==='live'&&!st(k).done);i
 function nowCard(name,ids){const i=curOf(ids);if(i===undefined)return `<div class="nowc"><div class="ct">${name}</div><div class="mute">Semua perlawanan di court ini tamat.</div></div>`;
   const m=cfg.matches[i],r=st(i),live=r.status==='live';const cg=r.games[r.g];
   return `<a href="#p${i+1}"><div class="nowc"><div class="row" style="justify-content:space-between"><span class="ct">${name}</span>${live?`<span class="tag live">Sedang main · ${r.g===2?'Rubber':'Game '+(r.g+1)}</span>`:`<span class="tag">Seterusnya</span>`}</div>
-   <div class="mute">Perlawanan ${i+1} · ${live?gameTxt(r,true)||'Game 1 baru bermula':estTime(i<3?i:i-3)}</div>
+   <div class="mute">Perlawanan ${i+1} · ${live?gameTxt(r,true)||'Game 1 baru bermula':estTime(i<3?i:i-3)}</div>${m.u?`<div class="mute" style="font-size:13px">Pengadil: ${esc(m.u)}</div>`:''}
    <div class="rowp"><span>${esc(cfg.teamL)} · ${esc(m.l)}</span><span class="s">${live?cg[0]:''}</span></div>
    <div class="rowp"><span>${esc(cfg.teamR)} · ${esc(m.r)}</span><span class="s">${live?cg[1]:''}</span></div></div></a>`}
 function vHome(){return board()+`<h2>Di court sekarang</h2><div class="now">${nowCard('Court 8',[0,1,2])}${nowCard('Court 6',[3,4,5])}</div>`+
@@ -195,7 +195,7 @@ function vKeputusan(){const rows=cfg.matches.map((m,i)=>{const r=st(i);const g=r
    return `<tr><td><b>${i+1}</b><div class="mute">${COURT(i)}</div></td><td><span class="${r.winner===1?'':'mute'}">${esc(m.l)}</span><br><span class="${r.winner===2?'':'mute'}">${esc(m.r)}</span></td><td>${g||'<span class="mute">Belum main</span>'}${r.status==='live'&&!r.done?' <span class="tag live">Sedang main</span>':''}</td><td><b>${r.done?esc(r.winner===1?cfg.teamL:cfg.teamR):''}</b></td></tr>`}).join('');
   return board()+`<div class="card"><table class="res"><tr><th>No</th><th>Pasangan (${esc(cfg.teamL)} / ${esc(cfg.teamR)})</th><th>Skor game</th><th>Menang</th></tr>${rows}</table></div><p style="text-align:center"><button class="btn p" id="copy">Salin keputusan untuk WhatsApp</button></p>`}
 function vPengadil(){if(!canScore())return `<h2>Pengadil</h2><div class="card"><p>Untuk pemain yang mengadili perlawanan. Masukkan kata laluan pengadil yang diberi oleh penganjur. Sekali sahaja untuk sepanjang malam.</p><button class="btn y" id="pinRef" style="width:100%;min-height:50px;font-size:17px">Saya pengadil</button></div>
-   <div class="card mute"><b>Cara mengadili</b><ol style="margin:6px 0 0;padding-left:20px"><li>Tekan Saya pengadil dan masukkan kata laluan.</li><li>Pilih perlawanan anda dalam tab ini.</li><li>Tulis nama anda dan tekan Mula perlawanan pada servis pertama.</li><li>Tekan panel pasangan setiap kali mereka menang rally. Tersalah tekan: Undo.</li><li>App kira game dan rubber sendiri, dan tukar sisi panel bila perlu.</li></ol></div>`;
+   <div class="card mute"><b>Cara mengadili</b><ol style="margin:6px 0 0;padding-left:20px"><li>Tekan Saya pengadil dan masukkan kata laluan.</li><li>Cari nama anda sebagai pengadil dalam tab Jadual atau tab ini, dan buka perlawanan itu.</li><li>Nama pengadil dah diisi. Tekan Mula perlawanan pada servis pertama. Seorang pengadil tekan markah, seorang lagi bantu memerhati.</li><li>Tekan panel pasangan setiap kali mereka menang rally. Tersalah tekan: Undo.</li><li>App kira game dan rubber sendiri, dan tukar sisi panel bila perlu.</li></ol></div>`;
   const pick=(name,ids)=>`<div class="card"><b>${name}</b>${ids.map(mLine).join('')}</div>`;
   return `<h2>Pengadil</h2><div class="card"><b>${isAdmin?'Phone admin':'Phone ini pengadil'}</b><label>Nama anda</label><input id="refIn" value="${esc(refName)}" placeholder="Nama pengadil"><div class="mute" style="margin-top:6px">Pilih perlawanan yang anda adili di bawah.</div></div>`+pick('Court 8',[0,1,2])+pick('Court 6',[3,4,5])}
 function summary(){const T=totals();const L=[`Perlawanan Persahabatan Pickleball ${cfg.teamL} lwn ${cfg.teamR}`,`${cfg.teamL} ${T.ml} : ${T.mr} ${cfg.teamR} (game ${T.gl} : ${T.gr}, mata ${T.pl} : ${T.pr})`,''];
@@ -206,20 +206,20 @@ function vMatch(i){const m=cfg.matches[i];if(!m)return vHome();const r=st(i),fin
   const sw=(r.g%2)^(r.rsw?1:0)^(flip[i]?1:0);
   let top='';
   if(!can)top=`<div class="banner">Anda pengadil perlawanan ini? Masukkan kata laluan pengadil.<div style="margin-top:10px"><button class="btn y" id="pinRef" style="width:100%;min-height:50px;font-size:17px">Saya pengadil perlawanan ini</button></div></div>`;
-  else if(!r.status)top=`<label>Nama pengadil</label><input id="refIn" value="${esc(refName)}" placeholder="Nama anda"><div style="margin-top:10px"><button class="btn y" id="startG" style="width:100%;min-height:54px;font-size:18px">Mula perlawanan</button></div><div class="mute" style="margin-top:6px">Dilihat dari tempat pengadil berdiri: pasangan di kiri skrin bermula di sebelah kiri court. Selepas setiap game, kedudukan di skrin bertukar sendiri.</div>`;
+  else if(!r.status)top=`<label>Nama pengadil</label><input id="refIn" value="${esc(m.u||refName)}" placeholder="Nama pengadil"><div style="margin-top:10px"><button class="btn y" id="startG" style="width:100%;min-height:54px;font-size:18px">Mula perlawanan</button></div><div class="mute" style="margin-top:6px">Dilihat dari tempat pengadil berdiri: pasangan di kiri skrin bermula di sebelah kiri court. Selepas setiap game, kedudukan di skrin bertukar sendiri.</div>`;
   if(live&&r.g>0&&cg[0]+cg[1]===0){const pg=r.games[r.g-1];top+=`<div class="banner y">${r.g===1?'Game 1':'Game 2'} tamat ${pg[0]}:${pg[1]}. Tukar sisi. ${r.g===2?'Seri 1 : 1, main rubber ke 11.':'Mula game 2.'}</div>`}
   if(live&&r.g===2&&r.rsw&&Math.max(...cg)<=R_SW+1)top+=`<div class="banner y">Tukar court sekarang (rubber, ${R_SW} mata). Paparan di skrin dah ditukar.</div>`;
   if(fin)top+=`<div class="banner g">Tamat. ${esc(r.winner===1?m.l+' ('+cfg.teamL+')':m.r+' ('+cfg.teamR+')')} menang ${Math.max(...r.wins)} : ${Math.min(...r.wins)}. ${gameTxt(r)}.</div>`;
   const nx=i===2||i===5?'':`<a class="btn p" href="#p${i+2}" style="text-decoration:none;display:inline-block">Perlawanan ${i+2} seterusnya di ${COURT(i)}</a>`;
   const tools=can&&r.status?`<div class="row" style="margin-top:6px"><button class="btn" id="undo" ${(md(i).seq||'').length?'':'disabled'}>Undo</button>${isAdmin?'<button class="btn" id="fix">Betulkan skor</button>':''}</div>`:'';
   const log=(md(i).log||[]).slice(-12).reverse().map(x=>`<div>${esc(x)}</div>`).join('');
-  return `<p><a href="#${canScore()?'pengadil':'jadual'}">← Senarai perlawanan</a></p><h2 style="margin-top:6px">Perlawanan ${i+1} · ${COURT(i)}</h2><div class="mute">Best of 3. Game ke 15, rubber ke 11 (tukar court pada 5). Tiada deuce.${md(i).ump?' Pengadil: '+esc(md(i).ump):''}</div>
+  return `<p><a href="#${canScore()?'pengadil':'jadual'}">← Senarai perlawanan</a></p><h2 style="margin-top:6px">Perlawanan ${i+1} · ${COURT(i)}</h2><div class="mute">Best of 3. Game ke 15, rubber ke 11 (tukar court pada 5). Tiada deuce.</div><div style="margin-top:4px"><b>Pengadil:</b> ${esc(m.u||'Belum ditetapkan')}${md(i).ump&&md(i).ump!==m.u?' <span class="mute">(dicatat: '+esc(md(i).ump)+')</span>':''}</div>
   ${r.status?`<div class="card" style="padding:10px 14px"><b>${fin?'Keputusan':gname+' · ke '+tgt}</b><div class="mute">${gameTxt(r)||'Belum ada mata'}</div></div>`:''}${top}
   <div class="sides"><span>Kiri</span><span>${!fin?'<button class="btn" id="flipS">⇄ Tukar sisi skrin</button>':''}</span><span>Kanan</span></div><div class="pan">${sw?pan(2)+pan(1):pan(1)+pan(2)}</div>${tools}${fin&&nx?`<p>${nx}</p>`:''}${log?`<div class="card"><b>Log</b><div class="log">${log}</div></div>`:''}`}
 function vAdmin(){if(!isAdmin)return `<div class="card"><h3>Admin</h3><p class="mute">Untuk penganjur sahaja.</p><button class="btn p" id="pinAdmin">Masukkan PIN admin</button></div>`;
   return `<div class="card"><h3>Tetapan</h3>
   <div class="row"><div style="flex:1"><label>Pasukan kiri</label><input id="tL" value="${esc(cfg.teamL)}"></div><div style="flex:1"><label>Pasukan kanan</label><input id="tR" value="${esc(cfg.teamR)}"></div><div style="flex:0 0 100px"><label>Mula main</label><input id="tS" value="${esc(cfg.start)}"></div></div>
-  ${cfg.matches.map((m,i)=>`<label>Perlawanan ${i+1} · ${COURT(i)}</label><div class="row"><input data-ml="${i}" value="${esc(m.l)}" style="flex:1"><span class="mute">lwn</span><input data-mr="${i}" value="${esc(m.r)}" style="flex:1"></div>`).join('')}
+  ${cfg.matches.map((m,i)=>`<label>Perlawanan ${i+1} · ${COURT(i)}</label><div class="row"><input data-ml="${i}" value="${esc(m.l)}" style="flex:1"><span class="mute">lwn</span><input data-mr="${i}" value="${esc(m.r)}" style="flex:1"></div><input data-mu="${i}" value="${esc(m.u||'')}" placeholder="Pengadil (2 nama)" style="margin-top:6px">`).join('')}
   <div class="row" style="margin-top:14px"><button class="btn p" id="saveCfg">Simpan</button><button class="btn d" id="resetAll">Kosongkan semua skor</button></div></div>`}
 function render(){const h=location.hash.slice(1);let v,tab=h;
   if(/^p[1-6]$/.test(h)){v=vMatch(+h.slice(1)-1);tab=canScore()?'pengadil':'jadual'}else if(h==='admin')v=vAdmin();else if(h==='jadual')v=vJadual();else if(h==='keputusan')v=vKeputusan();else if(h==='pengadil')v=vPengadil();else{v=vHome();tab=''}
@@ -258,7 +258,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
       const a=await ask(`<h3>Betulkan skor</h3><p class="mute">Tulis skor setiap game, ${esc(cfg.teamL)} dahulu, dipisah koma. Contoh: 15-12, 9-15, 11-7</p><input value="${cur}">`,[['Batal'],['Simpan','p']]);
       if(a.i!==1)return;const games=[...a.v.matchAll(/(\d+)\D+?(\d+)/g)].map(x=>[+x[1],+x[2]]).slice(0,3);if(!games.length){toast('Format salah');return}
       const seq=genSeq(games),rr=replay(seq),o=md(i);save(i,{...o,seq,status:rr.done?'done':'live',log:[...(o.log||[]),`${now()} Admin betulkan → ${a.v}`]});break}
-    case 'saveCfg':{const c={teamL:$('#tL').value.trim()||'KAG Pickleballerz',teamR:$('#tR').value.trim()||'KBM KitchenKillers',start:$('#tS').value.trim()||'9:15',matches:cfg.matches.map((m,k)=>({l:document.querySelector(`[data-ml="${k}"]`).value.trim(),r:document.querySelector(`[data-mr="${k}"]`).value.trim()}))};
+    case 'saveCfg':{const c={teamL:$('#tL').value.trim()||'KAG Pickleballerz',teamR:$('#tR').value.trim()||'KBM KitchenKillers',start:$('#tS').value.trim()||'9:15',matches:cfg.matches.map((m,k)=>({l:document.querySelector(`[data-ml="${k}"]`).value.trim(),r:document.querySelector(`[data-mr="${k}"]`).value.trim(),u:document.querySelector(`[data-mu="${k}"]`).value.trim()}))};
       try{await window.__ff.setCfg(c);cfg=c;toast('Disimpan')}catch(err){toast('Gagal simpan')}render();break}
     case 'resetAll':{const r=await ask('<h3>Kosongkan semua skor?</h3><p>Semua markah 6 perlawanan akan dipadam. Nama pasangan kekal.</p>',[['Batal'],['Kosongkan','d']]);if(r.i!==1)return;
       for(let k=0;k<N;k++){try{await window.__ff.delM(mid(k))}catch(err){}}ms={};toast('Semua skor dikosongkan');render();break}
