@@ -143,8 +143,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 const N=6,G_T=15,R_T=11,R_SW=5,SLOT=35,WARM=10;
 const COURT=i=>i<3?'Court 8':'Court 6';
 const DEFAULT={teamL:'KAG Pickleballerz',teamR:'KBM KitchenKillers',start:'9:15',matches:[
- {l:'Wanka & Hafiz',r:'Oe & Epul',u:'Jay & Juan'},{l:'Tom & DD',r:'Dafa & Black',u:'Nazi & Oe'},{l:'Hafiz & Jay',r:'Zam & Zul',u:'Tom & Mozek'},
- {l:'Nazi & Pian',r:'Mozek & Hadi',u:'Khairi & Zam'},{l:'Sopel & Ijat',r:'Nazmin & Pami',u:'Pian & Epul'},{l:'Khairi & Wanka',r:'Juan & Ammar',u:'Sopel & Hadi'}]};
+ {l:'Wanka & Hafiz',r:'Oe & Epul',u:'Khairi & Juan'},{l:'Tom & DD',r:'Dafa & Black',u:'Sopel & Oe'},{l:'Khairi & Wanka',r:'Juan & Ammar',u:'Tom & Dafa'},
+ {l:'Sopel & Ijat',r:'Nazmin & Pami',u:'Nazi & Mozek'},{l:'Hafiz & Jay',r:'Zam & Zul',u:'Ijat & Epul'},{l:'Nazi & Pian',r:'Mozek & Pami',u:'Jay & Zam'}]};
 let cfg=DEFAULT,ms={},isAdmin=false,isRef=false,pendN=0,fromCache=false;
 const flip={};let refName='';try{refName=localStorage.getItem('kagkbm-ref')||''}catch(e){}
 const $=s=>document.querySelector(s);
