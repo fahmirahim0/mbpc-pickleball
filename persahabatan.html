@@ -143,8 +143,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 const N=6,G_T=15,R_T=11,R_SW=5,SLOT=35,WARM=10;
 const COURT=i=>i<3?'Court 8':'Court 6';
 const DEFAULT={teamL:'KAG',teamR:'KBM',start:'9:15',matches:[
- {l:'Tom & DD',r:'Dafa & Black'},{l:'Wanka & Amir',r:'Nazmin & Pami'},{l:'Sopel & Ijat',r:'Oe & Epul'},
- {l:'Nazi & Pian',r:'Mozek & Hadi'},{l:'Hafiz & Jay',r:'Zam & Zul'},{l:'Khairi & Amir',r:'Juan & Ammar'}]};
+ {l:'Tom & DD',r:'Dafa & Black'},{l:'Sopel & Ijat',r:'Nazmin & Pami'},{l:'Wanka & Hafiz',r:'Oe & Epul'},
+ {l:'Nazi & Pian',r:'Mozek & Hadi'},{l:'Hafiz & Jay',r:'Zam & Zul'},{l:'Khairi & Wanka',r:'Juan & Ammar'}]};
 let cfg=DEFAULT,ms={},isAdmin=false,isRef=false,pendN=0,fromCache=false;
 const flip={};let refName='';try{refName=localStorage.getItem('kagkbm-ref')||''}catch(e){}
 const $=s=>document.querySelector(s);
