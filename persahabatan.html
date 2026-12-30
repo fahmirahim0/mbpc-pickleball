@@ -20,7 +20,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-.2px;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.4px}
-h1{font-size:34px;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(24px,7vw,34px);font-weight:700;line-height:1.1;margin:0;padding-right:84px}
 h2{font-size:22px;font-weight:700;margin:26px 4px 8px}h3{font-size:20px;font-weight:600;margin:0 0 6px}
 .top{position:sticky;top:0;z-index:6;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 10px;border-bottom:.5px solid var(--sep)}
 .top small{display:block;color:var(--mute);font-size:13px}
@@ -115,7 +115,7 @@ dialog .row .btn{color:var(--blue)}
 </style>
 </head>
 <body>
-<div class="top"><span class="sync" id="sync">Memuatkan…</span><small>Perlawanan Persahabatan Pickleball</small><h1 id="title">KAG lwn KBM</h1><small id="sub">Panas badan 9:05 · mula 9:15 malam · Court 8 dan Court 6 · best of 3</small></div>
+<div class="top"><span class="sync" id="sync">Memuatkan…</span><small>Perlawanan Persahabatan Pickleball</small><h1 id="title">KAG KitchenKillers lwn KBM Pickleballerz</h1><small id="sub">Panas badan 9:05 · mula 9:15 malam · Court 8 dan Court 6 · best of 3</small></div>
 <div class="wrap"><div id="app"><p class="mute" style="margin-top:20px">Memuatkan app…</p></div></div>
 <nav id="nav"></nav><dialog id="dlg"></dialog><div class="toast" id="toast"></div>
 <script type="module">
@@ -142,7 +142,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 <script>
 const N=6,G_T=15,R_T=11,R_SW=5,SLOT=35,WARM=10;
 const COURT=i=>i<3?'Court 8':'Court 6';
-const DEFAULT={teamL:'KAG',teamR:'KBM',start:'9:15',matches:[
+const DEFAULT={teamL:'KAG KitchenKillers',teamR:'KBM Pickleballerz',start:'9:15',matches:[
  {l:'Wanka & Hafiz',r:'Oe & Epul'},{l:'Tom & DD',r:'Dafa & Black'},{l:'Hafiz & Jay',r:'Zam & Zul'},
  {l:'Nazi & Pian',r:'Mozek & Hadi'},{l:'Sopel & Ijat',r:'Nazmin & Pami'},{l:'Khairi & Wanka',r:'Juan & Ammar'}]};
 let cfg=DEFAULT,ms={},isAdmin=false,isRef=false,pendN=0,fromCache=false;
@@ -202,7 +202,7 @@ function summary(){const T=totals();const L=[`Perlawanan Persahabatan Pickleball
   cfg.matches.forEach((m,i)=>{const r=st(i);const g=r.games.filter(x=>x[0]+x[1]>0).map(x=>x[0]+'-'+x[1]).join(', ');L.push(`${i+1}. ${m.l} lwn ${m.r}: ${g||'belum main'}${r.done?' ('+(r.winner===1?cfg.teamL:cfg.teamR)+' menang)':''}`)});return L.join('\n')}
 function vMatch(i){const m=cfg.matches[i];if(!m)return vHome();const r=st(i),fin=r.done,live=r.status==='live'&&!fin,can=canScore();
   const dis=fin||!can||!live,cg=r.games[r.g],gname=r.g===2?'Rubber':'Game '+(r.g+1),tgt=r.g<2?G_T:R_T;
-  const pan=(p)=>{const L=p===1;return `<button class="tap ${L?'':'b'}" data-pt="${p}" ${dis?'disabled':''}><div class="lb">${esc(L?cfg.teamL:cfg.teamR)} · ${r.wins[p-1]} game</div><div class="who">${esc(L?m.l:m.r)}</div><div class="big">${cg[p-1]}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button>`};
+  const pan=(p)=>{const L=p===1;return `<button class="tap ${L?'':'b'}" data-pt="${p}" ${dis?'disabled':''}><div class="lb">${esc(L?cfg.teamL:cfg.teamR)}</div><div class="who">${esc(L?m.l:m.r)}</div><div class="who" style="font-weight:600">${r.wins[p-1]} game menang</div><div class="big">${cg[p-1]}</div>${dis?'':'<span class="plus">+1 mata</span>'}</button>`};
   const sw=(r.g%2)^(r.rsw?1:0)^(flip[i]?1:0);
   let top='';
   if(!can)top=`<div class="banner">Anda pengadil perlawanan ini? Masukkan kata laluan pengadil.<div style="margin-top:10px"><button class="btn y" id="pinRef" style="width:100%;min-height:50px;font-size:17px">Saya pengadil perlawanan ini</button></div></div>`;
@@ -258,7 +258,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
       const a=await ask(`<h3>Betulkan skor</h3><p class="mute">Tulis skor setiap game, ${esc(cfg.teamL)} dahulu, dipisah koma. Contoh: 15-12, 9-15, 11-7</p><input value="${cur}">`,[['Batal'],['Simpan','p']]);
       if(a.i!==1)return;const games=[...a.v.matchAll(/(\d+)\D+?(\d+)/g)].map(x=>[+x[1],+x[2]]).slice(0,3);if(!games.length){toast('Format salah');return}
       const seq=genSeq(games),rr=replay(seq),o=md(i);save(i,{...o,seq,status:rr.done?'done':'live',log:[...(o.log||[]),`${now()} Admin betulkan → ${a.v}`]});break}
-    case 'saveCfg':{const c={teamL:$('#tL').value.trim()||'KAG',teamR:$('#tR').value.trim()||'KBM',start:$('#tS').value.trim()||'9:15',matches:cfg.matches.map((m,k)=>({l:document.querySelector(`[data-ml="${k}"]`).value.trim(),r:document.querySelector(`[data-mr="${k}"]`).value.trim()}))};
+    case 'saveCfg':{const c={teamL:$('#tL').value.trim()||'KAG KitchenKillers',teamR:$('#tR').value.trim()||'KBM Pickleballerz',start:$('#tS').value.trim()||'9:15',matches:cfg.matches.map((m,k)=>({l:document.querySelector(`[data-ml="${k}"]`).value.trim(),r:document.querySelector(`[data-mr="${k}"]`).value.trim()}))};
       try{await window.__ff.setCfg(c);cfg=c;toast('Disimpan')}catch(err){toast('Gagal simpan')}render();break}
     case 'resetAll':{const r=await ask('<h3>Kosongkan semua skor?</h3><p>Semua markah 6 perlawanan akan dipadam. Nama pasangan kekal.</p>',[['Batal'],['Kosongkan','d']]);if(r.i!==1)return;
       for(let k=0;k<N;k++){try{await window.__ff.delM(mid(k))}catch(err){}}ms={};toast('Semua skor dikosongkan');render();break}
